@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as Y from 'yjs';
 import { safeId } from '../../common/security.js';
+import { publishYjsUpdate, onRemoteYjsUpdate } from '../../infra/cluster.js';
 import type { Access, ProjectRef } from '../../editor/services/access.service.js';
 
 export interface WsSocket {
@@ -276,7 +277,7 @@ export function createRealtimeProtocol(context: RealtimeContext) {
     }
   }
 
-  function broadcastTextUpdate(pid: string, fid: string, update: Uint8Array) {
+  function broadcastTextUpdateLocal(pid: string, fid: string, update: Uint8Array) {
     try {
       const e = new Enc().u8(MSG.TextUpdate).u8(0).varString(fid).varUint8Array(update);
       const buf = e.build();
@@ -292,6 +293,21 @@ export function createRealtimeProtocol(context: RealtimeContext) {
       /* WS not initialized yet */
     }
   }
+
+  function broadcastTextUpdate(pid: string, fid: string, update: Uint8Array) {
+    broadcastTextUpdateLocal(pid, fid, update);
+    publishYjsUpdate(pid, fid, update);
+  }
+
+  const unsubscribeRemoteYjs = onRemoteYjsUpdate((pid, fid, update) => {
+    try {
+      const doc = ydocFor(pid, fid);
+      Y.applyUpdate(doc, update);
+      broadcastTextUpdateLocal(pid, fid, update);
+    } catch {
+      /* ignore invalid remote Yjs frame */
+    }
+  });
 
   function ydocFor(pid: string, fid: string): Y.Doc {
     if (!safeId(pid) || !safeId(fid)) {
@@ -548,6 +564,7 @@ export function createRealtimeProtocol(context: RealtimeContext) {
           }
           trace(`  TextUpdate ${pid}/${fid} (${update.length} bytes) from ${peerId}`);
           sendOthers(buf);
+          publishYjsUpdate(pid, fid, update);
         } catch (e: any) {
           log(`  textupdate decode failed: ${e.message}`);
         }
@@ -664,6 +681,7 @@ export function createRealtimeProtocol(context: RealtimeContext) {
   }
 
   async function shutdown(): Promise<void> {
+    unsubscribeRemoteYjs();
     for (const s of wssAll) {
       try {
         s.ws?.close(1001, 'The server is restarting. Reconnecting…');

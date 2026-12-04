@@ -5,7 +5,8 @@ Typst Platform supports two deployment architectures depending on your scale:
 | Deployment Mode | Backend | Database | Cache / PubSub | Best For |
 |---|---|---|---|---|
 | **Single-Node (Docker / systemd)** | `packages/backend` (Bun) | SQLite (WAL) | In-memory | 1–10k concurrent sessions on a single VM |
-| **Multi-Replica (Compose / Kubernetes)** | `packages/backend-rs` (Rust `axum`) | PostgreSQL 17 (or SQLite) | Redis 7 | Horizontal scaling (2–16+ replicas) with HPA & Prometheus |
+| **Multi-Replica (Bun + Compose / K8s)** | `packages/backend` (Bun) | SQLite + PostgreSQL 17 (`DATABASE_URL`) | Redis 7 Yjs Pub/Sub (`REDIS_URL`) | Horizontal scaling of the Bun backend (2–16+ replicas) |
+| **Multi-Replica (Rust + Compose / K8s)** | `packages/backend-rs` (Rust `axum`) | PostgreSQL 17 (or SQLite) | Redis 7 | Rust backend with HPA & Prometheus |
 
 > **Important (`SharedArrayBuffer` requirement):**  
 > `typst-fleet` uses `SharedArrayBuffer` and WebAssembly threads. Your HTTP server / reverse proxy **must** send:
@@ -36,6 +37,9 @@ Copy `deploy/.env.example` to `deploy/.env` and customize:
 ### Storage & Durability
 - `TYPST_DATA_DIR` — Root directory for project files and Yjs logs (default: `./data`).
 - `AUTH_DB` — SQLite database path for the Bun backend (e.g. `/data/typst.db`).
+- `DATABASE_URL` — Optional PostgreSQL URL (`postgres://user:pass@host:5432/db`) checked at startup and by `/health` and `/ready`.
+- `REDIS_URL` — Optional Redis URL (`redis://host:6379`) enabling cross-replica Yjs `TextUpdate` pub/sub (`typst:yjs`).
+- `POD_NAME` — Optional replica identifier (auto-populated in Kubernetes) used to avoid echoing Redis updates back to the originating pod.
 - `EDITOR_IDLE_MS=600000` / `EDITOR_HISTORY_IDLE_MS=600000` — Idle eviction timeouts for in-memory Yjs documents.
 - `EDITOR_HISTORY_FSYNC=off` — Set `on` to fsync every history append (trades throughput for power-loss durability).
 
@@ -72,6 +76,19 @@ docker compose -f deploy/docker-compose.yml up -d --build
 For non-container Linux VMs:
 - Service unit: [`deploy/typst-platform.service`](../deploy/typst-platform.service) (or templated `deploy/typst-platform@.service`)
 - Backups & restore: [`deploy/backup.sh`](../deploy/backup.sh) and [`deploy/restore.sh`](../deploy/restore.sh)
+
+---
+
+## 2b. Bun Backend + PostgreSQL + Redis (`deploy/docker-compose.postgres.yml`)
+
+To run the Bun backend with PostgreSQL 17 and Redis 7 (for cross-replica Yjs updates):
+
+```bash
+cd typst-platform
+POSTGRES_PASSWORD=change-me docker compose -f deploy/docker-compose.postgres.yml up -d --build
+```
+
+Verify `/ready` and `/health` report `"postgres": "ok"` and `"redis": "ok"` under `cluster`.
 
 ---
 
@@ -115,7 +132,29 @@ SQL migrations live under `packages/backend-rs/migrations/`:
 
 ---
 
-## 4. Kubernetes (`packages/backend-rs/deploy/k8s/deployment.yaml`)
+## 4. Kubernetes
+
+### Bun Backend (`deploy/k8s/deployment.yaml`)
+
+[`deploy/k8s/deployment.yaml`](../deploy/k8s/deployment.yaml) defines:
+- `Deployment` (`typst-backend`, 2 initial replicas, `/health` liveness & `/ready` readiness probes, `POD_NAME` Downward API)
+- `PersistentVolumeClaim` (`typst-data-pvc`, `ReadWriteMany`)
+- `Service` (`typst-backend`, port `80 -> 8070`)
+- `Ingress` (WebSocket timeouts + `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` headers)
+- `HorizontalPodAutoscaler` (scales 2–16 replicas at 70% CPU utilization)
+
+Create the required secret and apply:
+
+```bash
+kubectl create secret generic typst-secrets \
+  --from-literal=database-url="postgres://typst:secret@postgres:5432/typst" \
+  --from-literal=redis-url="redis://redis:6379" \
+  --from-literal=auth-secret="$(openssl rand -hex 32)"
+
+kubectl apply -f deploy/k8s/deployment.yaml
+```
+
+### Rust Backend (`packages/backend-rs/deploy/k8s/deployment.yaml`)
 
 [`packages/backend-rs/deploy/k8s/deployment.yaml`](../packages/backend-rs/deploy/k8s/deployment.yaml) defines:
 - `Deployment` (`typst-backend-rs`, 2 initial replicas, `/health` liveness & readiness probes, Prometheus scrape annotations on `/metrics` port `8070`)

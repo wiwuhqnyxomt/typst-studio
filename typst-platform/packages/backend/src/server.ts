@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { configWarnings } from './auth/config.js';
 import { editorSessions, flushState, closeSessions } from './editor/engine.js';
 import { MAX_UNSENT_BYTES, type EditorSession } from './modules/realtime/realtime.js';
+import { initCluster, closeCluster } from './infra/cluster.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT || '8070', 10);
@@ -12,6 +13,8 @@ const PRODUCTION = process.env.NODE_ENV === 'production';
 
 // A configuration that contradicts itself is said here, once, before anything is served.
 for (const warning of configWarnings()) console.warn(`[config] ${warning}`);
+
+await initCluster();
 
 // ---- load shedding ---------------------------------------------------------------------------
 // Everything runs on one event loop, so work that arrives faster than it can be done does not
@@ -40,6 +43,7 @@ const app = createApp(PORT, FRONTEND_DIST, {
 });
 
 const HEALTH = new URL(`http://localhost:${PORT}/health`).pathname;
+const READY = '/ready';
 const BUSY_BODY = JSON.stringify({ error: { code: 'SERVER_BUSY', message: 'The server is busy. Try again shortly.' } });
 const BUSY_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Retry-After': '1', 'Cache-Control': 'no-store' };
 
@@ -49,7 +53,7 @@ function isHealthUrl(rawUrl: string): boolean {
   if (pathStart < 0) return false;
   const query = rawUrl.indexOf('?', pathStart);
   const path = query < 0 ? rawUrl.slice(pathStart) : rawUrl.slice(pathStart, query);
-  return path === HEALTH;
+  return path === HEALTH || path === READY;
 }
 
 const handle = (request: Request, address: string | null): Response | Promise<Response> => {
@@ -140,6 +144,7 @@ const shutdown = async (signal: string, exitCode = 0) => {
   flushState();
   await server.stop(true); // what is still connected is closed; sessions were told first
   flushState(); // sessions that closed while the server went down owe their versions still
+  await closeCluster();
   console.log('Server terminated cleanly.');
   process.exit(exitCode);
 };

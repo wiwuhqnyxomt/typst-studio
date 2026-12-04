@@ -23,6 +23,7 @@ import { createEditorHttpRoutes, editorHealth, access as projectAccess, profileF
 import { createAccountRoutes } from './auth/routes/index.js';
 import { DATA_DIR } from './auth/routes/helpers.js';
 import { findById } from './auth/users.js';
+import { pingCluster, isClusterHealthy } from './infra/cluster.js';
 import { db } from './auth/db.js';
 
 export function createApp(port: number, frontendDist: string, runtime: { load?: () => any } = {}): Hono<AppEnv> {
@@ -101,7 +102,7 @@ export function createApp(port: number, frontendDist: string, runtime: { load?: 
   // Health check: liveness and readiness in one. The process answers, and so must its
   // database — an orchestrator restarts on the status code. The rest tells "slow" from
   // "full": memory as the runtime sees it, and how many project documents are in memory.
-  app.get('/health', (c) => {
+  app.get('/health', async (c) => {
     let database: string;
     try {
       db.prepare('SELECT 1').get();
@@ -109,22 +110,38 @@ export function createApp(port: number, frontendDist: string, runtime: { load?: 
     } catch (e: any) {
       database = `error: ${e.message}`;
     }
+    const cluster = await pingCluster();
+    const healthy = database === 'ok' && isClusterHealthy(cluster);
     const memory = process.memoryUsage();
     return c.json(
       {
-        status: database === 'ok' ? 'healthy' : 'unhealthy',
+        status: healthy ? 'healthy' : 'unhealthy',
         version: '1.0.0',
         framework: 'Hono',
         port,
         timestamp: new Date().toISOString(),
         uptimeSeconds: Math.round(process.uptime()),
         database,
+        cluster,
         memory: { rss: memory.rss, heapUsed: memory.heapUsed, heapTotal: memory.heapTotal },
         editor: editorHealth(),
         load: runtime.load?.() ?? null,
       },
-      database === 'ok' ? 200 : 503,
+      healthy ? 200 : 503,
     );
+  });
+
+  app.get('/ready', async (c) => {
+    let database: string;
+    try {
+      db.prepare('SELECT 1').get();
+      database = 'ok';
+    } catch (e: any) {
+      database = `error: ${e.message}`;
+    }
+    const cluster = await pingCluster();
+    const ready = database === 'ok' && isClusterHealthy(cluster);
+    return c.json({ ready, database, cluster }, ready ? 200 : 503);
   });
 
   // Who is signed in is resolved once a request, before any route, and kept on the context.
