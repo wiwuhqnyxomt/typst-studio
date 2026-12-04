@@ -1,0 +1,429 @@
+/* CodeMirror host layout + core-driven tooltip content */
+
+.cm-editor {
+  height: 100%;
+  flex: 1;
+  min-width: 0;
+}
+
+.cm-editor .cm-scroller {
+  overflow: auto;
+}
+
+.cm-editor .cm-vim-panel {
+  min-width: 0;
+  padding: 4px 10px;
+  background: var(--layer-2);
+  color: var(--text-primary);
+  font-family: var(--code-font);
+  font-size: var(--code-size);
+}
+
+.cm-editor .cm-vim-panel:focus-within {
+  box-shadow: inset 0 0 0 1px var(--action-primary);
+}
+
+.cm-editor .cm-vim-panel > div {
+  min-width: 0;
+}
+
+.cm-editor .cm-vim-panel > div > div:has(input) {
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.cm-editor .cm-vim-panel > div > div > span:has(input) {
+  min-width: min(100%, 12ch);
+  align-items: center;
+  font-family: inherit !important;
+}
+
+.cm-editor .cm-vim-panel > div > div:has(input) > span:not(:has(input)) {
+  color: var(--text-secondary) !important;
+}
+
+.cm-editor .cm-vim-panel input[type="text"] {
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.cm-editor .cm-vim-panel input[type="text"]:focus-visible {
+  outline: none !important;
+}
+
+/* Hover tooltip rendered by the editor's hoverTooltip extension; the body is
+   the compiler core's own HTML (same source as the bundled app). Styles port
+   from the bundled app's CSS modules: tooltip padding 6px 8px, pre margin
+   reset (the UA's 1em <pre> margin otherwise pads the box top and bottom),
+   no code-chip background (the core's typ-* spans carry the highlighting),
+   and its typst highlight palette. */
+.typst-hover-tooltip {
+  padding: 6px 8px;
+  max-width: min(400px, calc(100vw - 16px));
+  max-height: min(360px, calc(100vh - 32px));
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.typst-hover-tooltip pre {
+  margin: 0;
+  font-family: var(--monospace);
+}
+
+.typst-hover-tooltip p {
+  margin-block: 12px;
+}
+
+/* Inline code in tooltip prose gets the bundled app's chip (its global
+   `code:not(pre *)` rule, ported verbatim onto our tokens); code inside
+   pre — the core's highlighted samples — stays chip-free. */
+.typst-hover-tooltip code:not(pre *) {
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-2);
+  font-size: 13px;
+  font-family: var(--monospace);
+  border-radius: 4px;
+  padding: 1px 3px;
+  font-weight: 400;
+  display: inline-block;
+}
+
+.typst-hover-tooltip pre code {
+  font-size: inherit;
+}
+
+/* The typst highlight palette — the same --text-c-* tokens the editor's own
+   syntax highlighting uses (defined in typst-app.css), so tooltip markup from
+   the compiler core (typ-* classes) matches the editor exactly. */
+.typst-hover-tooltip .typ-comment { color: var(--text-c-comment); }
+.typst-hover-tooltip .typ-escape { color: var(--text-c-escape); }
+.typst-hover-tooltip .typ-strong { font-weight: 700; }
+.typst-hover-tooltip .typ-emph { font-style: italic; }
+.typst-hover-tooltip .typ-link { text-decoration: underline; }
+.typst-hover-tooltip .typ-raw { color: var(--text-c-monospace); }
+.typst-hover-tooltip .typ-label, .typst-hover-tooltip .typ-ref { color: var(--text-c-escape); }
+.typst-hover-tooltip .typ-heading { font-weight: 700; text-decoration: underline; }
+.typst-hover-tooltip .typ-marker { color: var(--text-c-list-marker); }
+.typst-hover-tooltip .typ-term { font-weight: 700; }
+.typst-hover-tooltip .typ-math-delim { color: var(--text-c-math-delim); }
+.typst-hover-tooltip .typ-math-op { color: var(--text-c-math-op); }
+.typst-hover-tooltip .typ-key { color: var(--text-c-keyword); }
+.typst-hover-tooltip .typ-num { color: var(--text-c-number); }
+.typst-hover-tooltip .typ-str { color: var(--text-c-string); }
+.typst-hover-tooltip .typ-func { color: var(--text-c-func); }
+.typst-hover-tooltip .typ-pol { color: var(--text-c-interpolated); }
+
+/* Misspelling hover card — the bundled app's lint Tooltip (errorTooltip /
+   topSection / bottomSection) with its shared Remedy styles, ported from its
+   CSS modules: title row + "How to fix this?" list whose bullets are "->"
+   markers and whose actions are buttons styled as underlined links. */
+/* Spacing note: the bundled app does NOT style the card directly with this
+   box — it renders inside CM's diagnostic tooltip chrome (ul.cm-tooltip-lint
+   > li.cm-diagnostic), whose base theme pads the li `3px 6px 3px 8px`,
+   offsets it 1px left, and draws a 5px severity-colored border; the card
+   itself only adds `padding-block: 2px`. Ported here as the composite box
+   (5px 6px 5px 8px + the 5px border), in our critical token, so the text
+   keeps the bundled app's breathing room from the tooltip border. */
+/* CM's base theme styles the tooltip as `.ͼ1 .cm-tooltip` (0,2,0) with a
+   `border: 1px solid` shorthand — a plain class selector loses the WIDTH
+   fight, so the stripe rules key on `.cm-editor .cm-tooltip` too (0,3,0). */
+.cm-tooltip.typst-spell-tooltip.typst-spell-tooltip {
+  margin-left: -1px;
+  border-left: 5px solid var(--text-critical, #d13438);
+  padding: 5px 6px 5px 8px;
+  max-width: min(360px, calc(100vw - 16px));
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+/* The severity stripe follows the diagnostic's severity (the bundled app's
+   levelColor: errors critical, warnings amber). OUR refinement vs the
+   bundled port: misspellings get the amber "possible problem" stripe too —
+   they are doubts, not definite errors, and the user asked to tell them
+   apart from compile errors at a glance. */
+.cm-tooltip.typst-spell-tooltip.typst-diag-warning,
+.cm-tooltip.typst-spell-tooltip.typst-diag-misspelling {
+  border-left-color: var(--text-warning, #8a6410);
+}
+
+.typst-spell-tooltip .typst-spell-top {
+  margin-bottom: 8px;
+}
+
+.typst-spell-tooltip .typst-spell-bottom {
+  color: var(--text-secondary);
+}
+
+.typst-spell-tooltip .typst-spell-remedy > * + * {
+  margin-block-start: 8px;
+}
+
+.typst-spell-tooltip .typst-spell-remedy ul {
+  list-style: none;
+  list-style-type: none;
+  margin: 0;
+  margin-block-start: 4px;
+  padding: 0;
+  padding-inline-start: 16px;
+  position: relative;
+}
+
+.typst-spell-tooltip .typst-spell-remedy li {
+  list-style: none;
+  list-style-type: none;
+  position: relative;
+}
+
+.typst-spell-tooltip .typst-spell-remedy li + li {
+  margin-block-start: 4px;
+}
+
+.typst-spell-tooltip .typst-spell-remedy li:before {
+  content: "→";
+  position: absolute;
+  left: -16px;
+  color: var(--text-secondary);
+}
+
+.typst-spell-tooltip .typst-spell-remedy button {
+  appearance: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  color: var(--text-link);
+  text-decoration: underline;
+  display: inline;
+  font: inherit;
+  background: none;
+  border: none;
+}
+
+.typst-spell-tooltip .typst-spell-remedy a:link,
+.typst-spell-tooltip .typst-spell-remedy a:visited,
+.typst-spell-tooltip .typst-spell-remedy a {
+  color: var(--text-link);
+  text-decoration: underline;
+}
+
+.typst-spell-tooltip code {
+  font-family: var(--monospace);
+  font-size: 11px;
+  background: var(--selection-active-line);
+  padding: 0 3px;
+  border-radius: 3px;
+}
+
+/* Peer selection marks (caret widgets carry inline styles). */
+.cm-peer-selection {
+  border-radius: 2px;
+}
+
+/* Jump-target highlight (the bundled app's `.highlight`): a 64px translucent
+   circle that pops (scale 0→1) while fading out at the caret after a preview
+   click / outline / diagnostics jump. The div itself is created at editor
+   mount (`#jump-highlight`) and positioned host-relative by
+   jumpToSourcePosition. */
+.highlight {
+  z-index: 10;
+  pointer-events: none;
+  border: 2px solid var(--action-primary);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  mix-blend-mode: normal;
+  width: 64px;
+  height: 64px;
+  box-shadow: var(--effect-shadow-1);
+  transform-origin: 50%;
+  background: var(--selection-background);
+  border-radius: 100%;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  animation-name: pop-highlight-1, pop-highlight-2;
+  animation-duration: 0.3s, 0.3s;
+  animation-timing-function: cubic-bezier(1, 0.07, 1, 1), cubic-bezier(0.51, 0.11, 0.99, 0.45);
+  animation-iteration-count: 1, 1;
+  animation-direction: normal, normal;
+  animation-play-state: running, running;
+  animation-delay: 0s, 0s;
+  animation-fill-mode: both;
+}
+
+@keyframes pop-highlight-1 {
+  0% { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes pop-highlight-2 {
+  0% { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+/* VS Code style floating search and replace widget — docked to the
+   editor's bottom-right (the winning !important rules are in
+   EditorSearchPanel.css; this keeps the base intent aligned). */
+.cm-editor .cm-panels.cm-panels-top {
+  position: absolute;
+  top: unset;
+  bottom: 12px;
+  right: 24px;
+  z-index: 30;
+  border: none !important;
+  background: transparent !important;
+  pointer-events: none;
+}
+
+/* The panels container above is pointer-events:none so the floating widget
+   only takes clicks on the card itself — but pointer-events inherits, so the
+   panel must opt back in HERE. The selector must match the custom panel's
+   actual class: createCustomSearchPanel renders `.cm-search-custom-wrapper`,
+   never the default panel's `.cm-search` (whose styling lives in
+   EditorSearchPanel.css as .cm-search-custom). Without this rule the find
+   bar paints but every click passes through it to the editor below. */
+.cm-editor .cm-panels.cm-panels-top .cm-search-custom-wrapper {
+  pointer-events: auto;
+  position: relative;
+}
+
+/* Match highlight decorations in the editor document */
+.cm-editor .cm-searchMatch {
+  background-color: rgba(234, 179, 8, 0.35) !important;
+  outline: 1px solid rgba(234, 179, 8, 0.6);
+  border-radius: 2px;
+}
+
+.cm-editor .cm-searchMatch-selected {
+  background-color: rgba(249, 115, 22, 0.65) !important;
+  outline: 1px solid rgba(249, 115, 22, 0.95) !important;
+  border-radius: 2px;
+}
+
+.cm-editor .cm-selectionMatch {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  outline: 1px dotted rgba(255, 255, 255, 0.3);
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+   Interactive Hover Tooltip Styling & Gap Bridge
+   Ensures tooltips don't vanish when moving cursor from text line to tooltip card
+   ========================================================================== */
+
+.cm-tooltip {
+  background: var(--layer-2, #fff);
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  font-family: var(--monospace);
+  font-size: 12px;
+  pointer-events: auto !important;
+  user-select: text !important;
+  z-index: 200 !important;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  padding: 4px 8px 4px 4px;
+  line-height: 1.1;
+}
+
+.cm-tooltip-autocomplete ul li[aria-selected] {
+  background: var(--layer-3, rgba(0, 0, 0, 0.06));
+  color: var(--text-primary);
+}
+
+.cm-completionLabel {
+  font-weight: 600;
+}
+
+.cm-completionDetail {
+  color: var(--text-secondary);
+  font-style: normal;
+  font-size: 11px;
+}
+
+/* Invisible hit-area bridge connecting text line to tooltip card */
+.cm-tooltip.cm-tooltip-above::after {
+  content: '';
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  bottom: -16px;
+  height: 16px;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.cm-tooltip.cm-tooltip-below::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  top: -16px;
+  height: 16px;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.typst-spell-tooltip,
+.typst-hover-tooltip,
+.cm-comment-tooltip {
+  pointer-events: auto !important;
+  user-select: text !important;
+}
+
+.typst-spell-tooltip a,
+.typst-spell-tooltip button,
+.typst-hover-tooltip a,
+.cm-comment-tooltip button {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
+/* ==========================================================================
+   The comment tooltips: a comment card and the composer. The card is the
+   Improve panel's (ImprovePanel.css: .improve-comment-*), so a comment looks
+   the same in the panel and at the text; the tooltip around it has no chrome
+   of its own beyond the shadow a floating card wants.
+   ========================================================================== */
+
+.cm-tooltip.cm-comment-tooltip.cm-comment-tooltip {
+  min-width: 300px;
+  max-width: 380px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  font-family: var(--font-ui);
+  color: var(--text-primary, #1e1f24);
+  z-index: 220 !important;
+}
+
+.cm-comment-tooltip .improve-comment-card {
+  margin: 0;
+  box-shadow: var(--effect-shadow-modal, 0 8px 24px rgba(0, 0, 0, 0.16));
+}
+
+/* the tooltip's own: its three actions, beside the time */
+.cm-comment-tooltip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.cm-comment-tooltip-actions .improve-action-btn {
+  width: 24px;
+  height: 24px;
+}

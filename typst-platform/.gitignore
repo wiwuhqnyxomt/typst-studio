@@ -1,0 +1,28 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+build/
+*.tsbuildinfo
+
+# Logs
+*.log
+
+# Databases & local data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+data/
+packages/backend/data/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+

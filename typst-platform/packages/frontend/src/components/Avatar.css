@@ -1,0 +1,20 @@
+/* Typst Avatar Component */
+.typst-avatar {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  object-fit: cover;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.typst-avatar-initials {
+  color: var(--text-light);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+

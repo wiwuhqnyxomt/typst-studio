@@ -1,0 +1,121 @@
+/* Sign-in page — quiet paper backdrop, bordered card, no decorative canvas */
+.typst-signin-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background-color: var(--layer-2);
+}
+
+.signin-container {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.signin-logo {
+  margin-bottom: 24px;
+}
+
+.signin-card {
+  width: 100%;
+  background-color: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  border-radius: 4px;
+  padding: 36px 32px;
+  box-shadow: none;
+}
+
+.signin-title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.signin-subtitle {
+  margin: 0 0 24px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.signin-error-box {
+  background-color: var(--action-critical-transparent);
+  border: 1px solid var(--border-critical);
+  color: var(--text-critical);
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  margin-bottom: 18px;
+}
+
+.signin-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+  margin-bottom: 12px;
+}
+
+.signin-link {
+  background: none;
+  border: none;
+  color: var(--action-primary);
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+}
+.signin-link:hover {
+  text-decoration: underline;
+}
+
+.signin-oauth-section {
+  margin-top: 24px;
+}
+
+.signin-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  margin-bottom: 16px;
+}
+.signin-divider::before,
+.signin-divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px solid var(--border-secondary);
+}
+.signin-divider span {
+  padding: 0 10px;
+}
+
+.signin-footer {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 480px) {
+  .typst-signin-page {
+    align-items: flex-start;
+    padding-top: 32px;
+  }
+
+  .signin-card {
+    padding: 28px 20px;
+  }
+
+  .signin-logo {
+    margin-bottom: 16px;
+  }
+}
+

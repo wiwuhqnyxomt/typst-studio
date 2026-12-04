@@ -1,0 +1,213 @@
+.typst-editor-workspace {
+  /* Shell geometry (grid, 100dvh, overflow) belongs to AppShell.css —
+     this class only carries the editor's chrome. */
+  background: var(--layer-2);
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.typst-editor-main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* center column: the editor + the history diff overlay that covers it */
+.typst-editor-center {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The WASM core failed to boot — rendering/highlighting/spellcheck are all
+   dead until it starts, so this is an alert, not a toast. */
+.core-boot-banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 520px;
+  padding: 10px 14px;
+  background-color: var(--layer-deletion);
+  border: 1px solid var(--border-critical);
+  border-radius: 8px;
+  box-shadow: var(--effect-shadow-modal, 0 4px 16px rgba(0, 0, 0, 0.3));
+  color: var(--text-critical);
+  font-size: 12px;
+}
+.core-boot-banner .error-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.typst-editor-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 16px;
+  color: var(--text-secondary);
+}
+
+.typst-spinner-circle {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border-secondary);
+  border-top-color: var(--action-brand);
+  border-radius: 50%;
+  animation: typst-spin 0.8s linear infinite;
+}
+
+/* Toast notifications */
+.typst-toast-container {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  /* above a dialog's overlay (1000): a message about what a dialog did is no use behind it */
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.typst-toast {
+  padding: 8px 16px;
+  border-radius: 6px;
+  background-color: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--effect-shadow-modal);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: toast-fade-in 150ms ease-out;
+  pointer-events: auto;
+}
+
+.typst-toast.is-error {
+  border-color: var(--border-critical);
+  background-color: var(--layer-deletion);
+  color: var(--text-critical);
+}
+
+@keyframes toast-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes typst-spin {
+  to { transform: rotate(360deg); }
+}
+
+.typst-editor-center.has-manifest-bar { padding-top: 37px; }
+.manifest-toolbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 37px;
+  box-sizing: border-box;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  background: var(--layer-2);
+  border-bottom: 1px solid var(--border-secondary);
+  font-size: 12px;
+}
+.manifest-status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.manifest-status.is-error { color: var(--action-critical); }
+.manifest-toolbar-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.manifest-toolbar-actions .typst-ctl { white-space: nowrap; }
+.manifest-form {
+  position: absolute;
+  inset: 37px 0 0 0;
+  z-index: 5;
+  overflow-y: auto;
+  background: var(--layer-1);
+  color: var(--text-primary);
+  user-select: text;
+}
+.manifest-form section { padding: 12px 16px 16px; font-size: 13px; line-height: 1.5; }
+.manifest-form section + section { border-top: 1px solid var(--border-secondary); }
+.manifest-form h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.manifest-form p { margin: 0 0 12px; color: var(--text-secondary); }
+.manifest-form code { font-family: var(--monospace); font-size: 12px; overflow-wrap: anywhere; }
+.manifest-form .settings-row { flex-direction: column; align-items: stretch; gap: 4px; margin-bottom: 12px; }
+.manifest-form .settings-row label { flex: none; font-weight: 500; }
+.manifest-form .settings-input,
+.manifest-form .settings-select { width: 100%; }
+.manifest-form textarea.settings-input { height: auto !important; line-height: 1.4 !important; padding: 6px 8px !important; resize: vertical; }
+.manifest-form .settings-checkbox-row { justify-content: flex-start; align-items: center; margin-bottom: 4px; }
+.manifest-empty { margin-top: 16px; }
+.manifest-releases { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.manifest-releases li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.manifest-name-version { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.manifest-error { color: var(--action-critical); font-size: 12px; }
+.manifest-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border-secondary); background: var(--layer-2); color: var(--text-primary); font-size: 12px; }
+.manifest-pill button { display: inline-flex; background: none; border: 0; padding: 0; color: var(--text-secondary); cursor: pointer; }
+.manifest-pill.is-error { border-color: var(--action-critical); color: var(--action-critical); }
+.manifest-pill-add { cursor: pointer; color: var(--text-secondary); }
+.manifest-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.manifest-table th, .manifest-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border-secondary); }
+.manifest-table th { font-weight: 500; color: var(--text-secondary); }
+.manifest-icon-btn { background: none; border: 0; color: var(--text-secondary); cursor: pointer; padding: 2px; }
+.manifest-icon-btn:hover { color: var(--action-critical); }
+.typst-editor-center { container-type: inline-size; }
+.manifest-form { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; }
+.manifest-form > :not(section) { grid-column: 1 / -1; }
+@container (min-width: 680px) {
+  /* two equal columns; the row stretches to the taller one, so the divider — the second
+     section's border — runs the whole height instead of stopping where its content ends */
+  .manifest-form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .manifest-form section + section { border-top: 0; border-left: 1px solid var(--border-secondary); }
+}
+@media (max-width: 900px) {
+  .typst-editor-main:has(.manifest-form) .typst-preview-pane { display: none; }
+  .typst-editor-main:has(.manifest-form) .typst-editor-center { flex: 1 1 100%; }
+}
+/* Narrow screens: stack editor over preview instead of squeezing the editor
+   to 0px beside a fixed-width preview that overflows off-screen. */
+@media (max-width: 700px) {
+  .typst-editor-main { flex-direction: column; }
+  .typst-editor-main .typst-editor-center { flex: 1 1 0; min-height: 0; width: 100%; }
+  .typst-editor-main .typst-preview-pane { flex: 1 1 0 !important; width: 100% !important; min-width: 0 !important; min-height: 0; border-left: 0; border-top: 1px solid var(--border-secondary); }
+}
+@media (max-width: 700px) { .typst-editor-main [role="separator"][aria-label="Resize preview column"] { display: none; } }
+
+/* Preview shown in its popup window: the main window's way of taking it back. */
+.preview-return-btn {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 7;
+  padding: 4px 10px;
+  border: 1px solid var(--border-secondary);
+  border-radius: 999px;
+  background: var(--layer-1);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: var(--effect-shadow-modal, 0 2px 8px rgba(0, 0, 0, 0.12));
+}
+.preview-return-btn:hover { color: var(--text-primary); border-color: var(--action-primary); }

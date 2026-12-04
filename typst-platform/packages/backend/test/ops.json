@@ -1,0 +1,530 @@
+[
+  {
+    "kind": "mutation",
+    "name": "AcceptTos"
+  },
+  {
+    "kind": "mutation",
+    "name": "AddEmailMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "AddNative"
+  },
+  {
+    "kind": "mutation",
+    "name": "AddPassword"
+  },
+  {
+    "kind": "mutation",
+    "name": "AddTeamDomainMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "AuthorizeOAuth"
+  },
+  {
+    "kind": "mutation",
+    "name": "BeginMfaEnrollment"
+  },
+  {
+    "kind": "mutation",
+    "name": "BeginMfaTotpChange"
+  },
+  {
+    "kind": "mutation",
+    "name": "CancelSubscription"
+  },
+  {
+    "kind": "mutation",
+    "name": "ChangeBillingCycle"
+  },
+  {
+    "kind": "mutation",
+    "name": "ChangePaymentMethod"
+  },
+  {
+    "kind": "query",
+    "name": "CheckEmailVerification"
+  },
+  {
+    "kind": "query",
+    "name": "CheckSubscription"
+  },
+  {
+    "kind": "mutation",
+    "name": "ClearUserInfoSource"
+  },
+  {
+    "kind": "mutation",
+    "name": "CollectMarketResponse"
+  },
+  {
+    "kind": "mutation",
+    "name": "CollectNps"
+  },
+  {
+    "kind": "query",
+    "name": "CommentRefresh"
+  },
+  {
+    "kind": "mutation",
+    "name": "ConfirmMfaEnrollment"
+  },
+  {
+    "kind": "mutation",
+    "name": "ConfirmMfaTotpChange"
+  },
+  {
+    "kind": "mutation",
+    "name": "ConfirmRegenerateBackupCodes"
+  },
+  {
+    "kind": "mutation",
+    "name": "ConnectVcs"
+  },
+  {
+    "kind": "mutation",
+    "name": "ConvertToEditableTextMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "CreateCommentMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "CreateCommentReplyMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "createFolder"
+  },
+  {
+    "kind": "mutation",
+    "name": "CreateMagicFileMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "CreateProjectMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "CreateTeamMutation"
+  },
+  {
+    "kind": "query",
+    "name": "DashboardContent"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteCommentMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteCommentReplyMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteEmailMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteFilesMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "deleteFolder"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteOidcProviderMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeletePackage"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeletePendingOidcProviderMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteProjectMember"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteProjectMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteTeamDomainMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DeleteUserMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DisableMfa"
+  },
+  {
+    "kind": "mutation",
+    "name": "DisassociateUserFromOidcProvider"
+  },
+  {
+    "kind": "mutation",
+    "name": "DisconnectOAuth"
+  },
+  {
+    "kind": "mutation",
+    "name": "DisconnectVcs"
+  },
+  {
+    "kind": "mutation",
+    "name": "DisenchantFileMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "DuplicateProjectMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "EditCommentMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "EditCommentReplyMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "EditProject"
+  },
+  {
+    "kind": "mutation",
+    "name": "EditProjectMember"
+  },
+  {
+    "kind": "mutation",
+    "name": "EditSettingsMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "EditUserMutation"
+  },
+  {
+    "kind": "query",
+    "name": "Features"
+  },
+  {
+    "kind": "query",
+    "name": "FetchVcsDirs"
+  },
+  {
+    "kind": "query",
+    "name": "FetchVcsEmails"
+  },
+  {
+    "kind": "query",
+    "name": "FetchVcsRefs"
+  },
+  {
+    "kind": "query",
+    "name": "FileRefresh"
+  },
+  {
+    "kind": "mutation",
+    "name": "ForceMagicBlobSyncMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "ForceMagicFileSyncMutation"
+  },
+  {
+    "kind": "query",
+    "name": "GetBillingInfo"
+  },
+  {
+    "kind": "query",
+    "name": "GetCountryCode"
+  },
+  {
+    "kind": "mutation",
+    "name": "GetInvoiceUrl"
+  },
+  {
+    "kind": "mutation",
+    "name": "GetOidcUpgradeUrl"
+  },
+  {
+    "kind": "mutation",
+    "name": "HeadsUpAcknowledgeMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "InviteProjectMember"
+  },
+  {
+    "kind": "mutation",
+    "name": "IssueSubscription"
+  },
+  {
+    "kind": "query",
+    "name": "NewRevisions"
+  },
+  {
+    "kind": "query",
+    "name": "OidcProviderSettingsQuery"
+  },
+  {
+    "kind": "query",
+    "name": "or"
+  },
+  {
+    "kind": "query",
+    "name": "param"
+  },
+  {
+    "kind": "query",
+    "name": "PendingOidcProvidersQuery"
+  },
+  {
+    "kind": "mutation",
+    "name": "PreviewBillingCycleChange"
+  },
+  {
+    "kind": "query",
+    "name": "ProjectFileIds"
+  },
+  {
+    "kind": "query",
+    "name": "ProjectFiles"
+  },
+  {
+    "kind": "mutation",
+    "name": "ProjectInvitationAcceptMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "ProjectInvitationDeclineMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "ProjectJoin"
+  },
+  {
+    "kind": "query",
+    "name": "ProjectRefresh"
+  },
+  {
+    "kind": "mutation",
+    "name": "ProjectRevokeInvitationMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "PromoteEmailMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "PromotePendingOidcProvider"
+  },
+  {
+    "kind": "mutation",
+    "name": "PublishPackage"
+  },
+  {
+    "kind": "mutation",
+    "name": "ReconnectVcs"
+  },
+  {
+    "kind": "mutation",
+    "name": "RediscoverOidcProvider"
+  },
+  {
+    "kind": "query",
+    "name": "ReferenceManagerMeta"
+  },
+  {
+    "kind": "query",
+    "name": "RefreshMendeley"
+  },
+  {
+    "kind": "query",
+    "name": "RefreshVcs"
+  },
+  {
+    "kind": "query",
+    "name": "RefreshZotero"
+  },
+  {
+    "kind": "mutation",
+    "name": "RegenerateBackupCodes"
+  },
+  {
+    "kind": "mutation",
+    "name": "ReportProject"
+  },
+  {
+    "kind": "mutation",
+    "name": "RerollTeamDomainTokenMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "ResolveCommentMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "ResumeSubscription"
+  },
+  {
+    "kind": "mutation",
+    "name": "SetPendingOidcProviderClaims"
+  },
+  {
+    "kind": "mutation",
+    "name": "SetPendingOidcProviderCredentials"
+  },
+  {
+    "kind": "mutation",
+    "name": "SetPendingOidcProviderDomains"
+  },
+  {
+    "kind": "mutation",
+    "name": "SetUserInfoSource"
+  },
+  {
+    "kind": "mutation",
+    "name": "StartOidcTestAuthentication"
+  },
+  {
+    "kind": "mutation",
+    "name": "StartPendingOidcProviderManually"
+  },
+  {
+    "kind": "mutation",
+    "name": "StartPendingOidcProviderWithDiscovery"
+  },
+  {
+    "kind": "mutation",
+    "name": "SubmitCancellationSurvey"
+  },
+  {
+    "kind": "mutation",
+    "name": "SubmitFeedback"
+  },
+  {
+    "kind": "query",
+    "name": "Subscription"
+  },
+  {
+    "kind": "query",
+    "name": "SubscriptionDetails"
+  },
+  {
+    "kind": "query",
+    "name": "SubscriptionDetailsWithTransactions"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamDeleteMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamEditMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamInvitationAcceptMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamInvitationDeclineMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamMemberDeleteMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamMemberEditMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamMemberInviteMutation"
+  },
+  {
+    "kind": "query",
+    "name": "TeamMemberQuery"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamResendInvitationMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "TeamRevokeInvitationMutation"
+  },
+  {
+    "kind": "query",
+    "name": "to"
+  },
+  {
+    "kind": "mutation",
+    "name": "TryVerifyTeamDomainMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "UndoCancelSubscription"
+  },
+  {
+    "kind": "mutation",
+    "name": "UpdateBillingInfo"
+  },
+  {
+    "kind": "mutation",
+    "name": "updateFolder"
+  },
+  {
+    "kind": "mutation",
+    "name": "UpdateOidcProvider"
+  },
+  {
+    "kind": "mutation",
+    "name": "UpdateOidcProviderDomains"
+  },
+  {
+    "kind": "mutation",
+    "name": "UpdatesFileMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "UpdateTeamIdpAccessPolicyMutation"
+  },
+  {
+    "kind": "query",
+    "name": "UserForNativeAuthSetup"
+  },
+  {
+    "kind": "query",
+    "name": "UserForNativeElevation"
+  },
+  {
+    "kind": "query",
+    "name": "UserIntegrationsQuery"
+  },
+  {
+    "kind": "query",
+    "name": "UserMfa"
+  },
+  {
+    "kind": "query",
+    "name": "UserStorageQuery"
+  },
+  {
+    "kind": "mutation",
+    "name": "VcsPullMutation"
+  },
+  {
+    "kind": "mutation",
+    "name": "VcsPushMutation"
+  }
+]

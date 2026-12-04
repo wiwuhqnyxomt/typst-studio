@@ -1,0 +1,1 @@
+{"operationName":"Features","variables":{},"query":"query Features {\n  user {\n    id\n    telemetryLevel\n    features {\n      ...CoreFeatureFields\n      __typename\n    }\n    __typename\n  }\n  features {\n    ...CoreFeatureFields\n    __typename\n  }\n}\n\nfragment CoreFeatureFields on Feature {\n  name\n  expires\n  metric\n  __typename\n}"}

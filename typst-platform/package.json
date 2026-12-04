@@ -1,0 +1,26 @@
+{
+  "name": "typst-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Typst Platform (Frontend, API, Realtime Engine, Admin)",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run dev:backend & bun run dev:frontend & wait",
+    "dev:backend": "bun --filter @typst/backend dev",
+    "dev:frontend": "bun --filter @typst/frontend dev",
+    "build": "bun --filter '*' build",
+    "build:fleet": "make -C typst-fleet core-all && make -C typst-fleet deploy-platform PLATFORM=$(pwd)",
+    "lint": "biome lint packages/*/src",
+    "test": "bun --filter '*' test && vitest run",
+    "test:e2e": "bun packages/frontend/test/e2e/wasm-versions.e2e.mjs",
+    "typecheck": "bun packages/backend/node_modules/typescript/bin/tsc --noEmit -p packages/backend/tsconfig.json",
+    "verify": "bun run lint && bun run typecheck && bun run test",
+    "start": "bun packages/backend/dist/server.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "vitest": "^5.1.2"
+  }
+}

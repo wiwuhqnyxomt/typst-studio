@@ -1,0 +1,22 @@
+.typst-error-boundary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 32px 40px;
+  max-width: 860px;
+  margin: 0 auto;
+  color: var(--text-primary, #1e1f24);
+  font-family: var(--font-ui);
+}
+.typst-error-boundary h2 { margin: 0; font-size: 18px; }
+.typst-error-boundary p { margin: 0; color: var(--text-secondary, #656771); font-size: 13px; }
+.typst-error-message {
+  margin: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--action-critical, #c0392b);
+  background: var(--layer-2, #f5f6f8); font: 12.5px/1.5 var(--monospace, monospace); white-space: pre-wrap;
+}
+.typst-error-stack {
+  margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--layer-2, #f5f6f8);
+  font: 11.5px/1.5 var(--monospace, monospace); white-space: pre-wrap; color: var(--text-secondary, #656771);
+  max-height: 280px; overflow: auto;
+}
+.typst-error-actions { display: flex; gap: 8px; }

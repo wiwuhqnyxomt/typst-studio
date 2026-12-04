@@ -1,0 +1,765 @@
+/* Template Wizard Modal - Styles for Gallery & Customizer */
+
+.twiz-dialog {
+  width: 1140px;
+  max-width: calc(100vw - 48px);
+  height: 86vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.twiz-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-secondary);
+  background-color: var(--layer-1);
+}
+
+.twiz-title-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.twiz-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.twiz-mode-switch {
+  display: flex;
+  background: var(--layer-2);
+  border-radius: 6px;
+  padding: 3px;
+  border: 1px solid var(--border-secondary);
+}
+
+.twiz-mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: all 0.12s ease;
+}
+
+.twiz-mode-btn.active {
+  background: var(--layer-1);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--effect-shadow-1);
+}
+
+/* ========================================================================= */
+/* Customizer Mode Layout                                                    */
+/* ========================================================================= */
+
+.twiz-customizer {
+  display: flex;
+  height: calc(100% - 57px);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.twiz-controls-col {
+  width: 54%;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 24px;
+  border-right: 1px solid var(--border-modal);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--layer-1);
+  box-sizing: border-box;
+}
+
+.twiz-preview-col {
+  width: 46%;
+  min-width: 0;
+  overflow-x: hidden;
+  background: var(--layer-1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 24px;
+  box-sizing: border-box;
+}
+
+.twiz-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.twiz-group-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.twiz-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-2);
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.twiz-input:focus {
+  border-color: var(--action-primary);
+  box-shadow: 0 0 0 1px var(--action-primary);
+}
+
+.twiz-select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-2);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.twiz-select:focus {
+  border-color: var(--action-primary);
+}
+
+.twiz-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.twiz-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.twiz-kind-card {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-2);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.twiz-kind-card:hover {
+  background: var(--layer-1);
+  border-color: var(--border-toolbar-button);
+}
+
+.twiz-kind-card.selected {
+  border: 2px solid var(--action-primary);
+  background: var(--action-primary-shaded, var(--layer-2));
+}
+
+.twiz-kind-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.twiz-kind-desc {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+/* Author Row & Controls */
+.twiz-author-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  width: 100%;
+}
+
+.twiz-add-author-btn {
+  font-size: 11px !important;
+  padding: 2px 8px !important;
+  height: 26px !important;
+}
+
+.twiz-author-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.twiz-author-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 24px;
+  gap: 8px;
+  align-items: center;
+  background: var(--layer-2);
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-secondary);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.twiz-author-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-1);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.twiz-author-del {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.twiz-author-del:hover {
+  color: var(--text-critical);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* Columns toggle group */
+.twiz-toggle-group {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.twiz-toggle-btn {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  padding: 7px 4px;
+  border-radius: 4px;
+  font-size: 12px;
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-2);
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.12s ease;
+  box-sizing: border-box;
+}
+
+.twiz-toggle-btn:hover {
+  border-color: var(--border-toolbar-button);
+  background: var(--layer-1);
+}
+
+.twiz-toggle-btn.active {
+  background: var(--action-primary);
+  color: var(--text-light);
+  font-weight: 600;
+  border-color: var(--action-primary);
+}
+
+/* Toggles & Checkbox Box */
+.twiz-toggles-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--layer-2);
+  border-radius: 6px;
+  border: 1px solid var(--border-secondary);
+}
+
+.twiz-check-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.twiz-check-input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--action-primary);
+  cursor: pointer;
+}
+
+.twiz-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-1);
+  color: var(--text-primary);
+  font-size: 12px;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+/* Code Preview Area */
+.twiz-preview-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.twiz-tab-group {
+  display: flex;
+  gap: 6px;
+}
+
+.twiz-file-tab {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  border: 1px solid var(--border-secondary);
+  cursor: pointer;
+  background: var(--layer-2);
+  color: var(--text-primary);
+  transition: all 0.12s ease;
+}
+
+.twiz-file-tab.active {
+  background: var(--action-primary);
+  color: var(--text-light);
+  font-weight: 600;
+  border-color: var(--action-primary);
+}
+
+.twiz-code-viewport {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--layer-2);
+  border-radius: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-secondary);
+  font-family: var(--monospace);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.twiz-footer-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-modal);
+}
+
+/* ========================================================================= */
+/* Universe Gallery Mode Layout                                              */
+/* ========================================================================= */
+
+.twiz-gallery {
+  display: flex;
+  height: calc(100% - 57px);
+  overflow: hidden;
+}
+
+.twiz-store {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-modal);
+  overflow: hidden;
+  padding: 16px 20px;
+  background: var(--layer-1);
+}
+
+.twiz-store-controls {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+.twiz-search-wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+
+.twiz-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.twiz-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 12px 0 34px;
+  border-radius: 4px;
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-2);
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+}
+
+.twiz-search-input:focus {
+  border-color: var(--action-primary);
+}
+
+.twiz-cats-scroll {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.twiz-cat-pill {
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  border: 1px solid var(--border-secondary);
+  background: var(--layer-2);
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+
+.twiz-cat-pill.active {
+  background: var(--action-primary);
+  color: var(--text-light);
+  font-weight: 600;
+  border-color: var(--action-primary);
+}
+
+.twiz-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 20px;
+  padding: 16px 20px;
+  border-radius: 6px;
+  background: var(--layer-2);
+}
+
+.twiz-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  position: relative;
+}
+
+.twiz-choice-thumb {
+  width: 140px;
+  height: 190px;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: var(--effect-shadow-1);
+  background: var(--layer-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.15s ease;
+}
+
+.twiz-choice:hover .twiz-choice-thumb {
+  box-shadow: 0 0 0 1px var(--action-primary), var(--effect-shadow-1);
+}
+
+.twiz-choice.selected .twiz-choice-thumb {
+  box-shadow: 0 0 0 2px var(--action-primary), var(--effect-shadow-1);
+}
+
+.twiz-featured-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: var(--action-brand);
+  color: var(--text-inverted);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.twiz-choice-title {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--layer-1);
+  color: var(--text-primary);
+  border: 1px solid var(--border-secondary);
+  border-radius: 12px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  transition: all 0.12s ease;
+}
+
+.twiz-choice.selected .twiz-choice-title {
+  background: var(--action-primary);
+  color: var(--text-light);
+  border-color: var(--action-primary);
+  font-weight: 600;
+}
+
+/* Sidebar Details */
+.twiz-side {
+  width: 340px;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-y: auto;
+  background: var(--layer-1);
+}
+
+.twiz-meta-table {
+  font-size: 12px;
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.twiz-meta-table td {
+  padding: 4px 0;
+}
+
+.twiz-meta-label {
+  color: var(--text-secondary);
+  width: 80px;
+}
+
+.twiz-meta-val {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.twiz-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 48px 16px;
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .twiz-customizer {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .twiz-controls-col,
+  .twiz-preview-col {
+    width: 100%;
+    border-right: none;
+  }
+  .twiz-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .twiz-author-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .twiz-author-del {
+    justify-self: end;
+  }
+}
+
+/* ==========================================================================
+   The template creator (typst.app's "Customize a template"): its two steps,
+   and the small controls they are made of.
+   ========================================================================== */
+
+.twiz-step-meter {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-modal);
+}
+
+.twiz-step.current {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.twiz-step.done {
+  color: var(--action-primary);
+}
+
+.twiz-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.twiz-indented {
+  padding-left: 22px;
+}
+
+.twiz-radio-row {
+  display: inline-flex;
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.twiz-radio-btn {
+  padding: 5px 12px;
+  border: 0;
+  border-right: 1px solid var(--border-secondary);
+  background: var(--layer-1);
+  color: var(--text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.twiz-radio-btn:last-child {
+  border-right: 0;
+}
+
+.twiz-radio-btn.active {
+  background: var(--action-primary);
+  color: var(--text-light);
+  font-weight: 600;
+}
+
+.twiz-text-input,
+.twiz-mini-input {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  background: var(--layer-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.twiz-text-input {
+  width: 100%;
+}
+
+.twiz-text-input:focus,
+.twiz-mini-input:focus {
+  outline: none;
+  border-color: var(--action-primary);
+}
+
+.twiz-mini-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.twiz-mini-input {
+  width: auto;
+  min-width: 72px;
+}
+
+.twiz-author-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.twiz-icon-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.twiz-icon-btn:hover {
+  color: var(--action-critical);
+  border-color: var(--action-critical);
+}
+
+.twiz-hint {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.twiz-hint-warn {
+  color: var(--action-critical);
+}

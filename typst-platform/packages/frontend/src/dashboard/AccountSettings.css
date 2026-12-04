@@ -1,0 +1,128 @@
+/*
+ * AccountSettings — the full-page /settings view.
+ *
+ * Layout template: a two-column row grid (bold label column + content
+ * column) separated by hairline rules, like the reference bundle's
+ * account page. Inputs and buttons are NOT styled here — they reuse the
+ * shared templates (`typst-input`, `typst-btn*`); shared settings layout
+ * lives in components/Settings.css.
+ */
+
+.as-add-email {
+  width: 100%;
+  max-width: 336px;
+  padding: 8px 12px;
+  border: 1px dashed var(--border-secondary);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.as-add-email:hover {
+  border-color: var(--action-primary);
+  color: var(--text-primary);
+}
+.as-add-email:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 2px;
+}
+
+/* Status chips (primary / confirmed / mfa-on) */
+.as-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--layer-2);
+  border: 1px solid var(--border-secondary);
+  color: var(--text-secondary);
+}
+.as-chip.is-ok {
+  border-color: var(--border-success);
+  color: var(--text-success);
+}
+
+/* Email list */
+.as-email {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+}
+.as-email-address { font-weight: 600; }
+.as-email-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+
+/* MFA secret + backup codes */
+.as-secret {
+  font-family: var(--monospace);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--layer-2);
+  border: 1px solid var(--border-secondary);
+  user-select: all;
+}
+.as-backup {
+  margin: 0;
+  font-family: var(--monospace);
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--layer-2);
+  border: 1px solid var(--border-secondary);
+  user-select: all;
+}
+
+/* Subscription */
+.as-tier-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.as-tier-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-inverted);
+  background: var(--action-brand, var(--action-primary));
+}
+
+/* Connections */
+.as-conn-group {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+.as-conn-group:first-child { margin-top: 0; }
+.as-conn {
+  padding: 4px 0;
+  max-width: 560px;
+  color: var(--text-secondary);
+}
+.as-conn .workspace-settings-link { color: var(--action-primary); }
+
+/* Delete account */
+.as-danger-head {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-critical);
+}

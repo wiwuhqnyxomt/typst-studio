@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Typst</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Deploy revision of the fleet assets (core wasm, engine worker,
+         acceptor). They are served `immutable` and the compiled-module cache
+         is keyed by URL, so a new core must change the URLs returning
+         browsers already hold. This is the one place it lives: the compiler
+         and the preload below both read it. `make deploy-platform` in
+         typst-fleet rewrites it from the wasm's hash. -->
+    <meta name="tw-fleet-rev" content="04a00f0d8908" />
+    <!-- The core's ~11MB (gzip) wasm is the boot long pole: start the fetch
+         in this inline script (runs at parse, before any module resolves) and
+         hand the SAME promise to the compiler — one download, zero dedup
+         dependence (Safari's preload+fetch dedup is unreliable). The font
+         indexes prefetch alongside; the compiler consumes them on warm. -->
+    <script>
+      // Network-level retry for big static assets. The ~11MB (gzip) compiler
+      // core wasm is fetched same-origin; a transient transfer abort surfaces
+      // as "TypeError: Load failed" and kills the editor boot with no retry.
+      // A one-shot transparent wrapper — same-origin /assets/ GETs only —
+      // turns an aborted transfer into a pause instead of a dead session.
+      // Non-GET requests and cross-origin calls pass through untouched.
+      try {
+        var f = window.fetch;
+        window.fetch = function (u, o) {
+          var r = arguments;
+          return f.apply(this, r).catch(function (e) {
+            var m = (o && o.method) ? String(o.method).toUpperCase() : (r[0] && r[0].method ? String(r[0].method).toUpperCase() : 'GET');
+            var s = String(u && u.url || u);
+            if (m !== 'GET' || s.indexOf(location.origin + '/assets/') !== 0) throw e;
+            return f.apply(this, r);
+          });
+        };
+      } catch (e) {}
+    </script>
+    <script>
+      try { performance.mark('typst:html-parse'); } catch {}
+      try {
+        // The same URL the compiler builds for the core: one revision, one place.
+        var rev = document.querySelector('meta[name="tw-fleet-rev"]');
+        window.__typstWasmFetch = fetch("/assets/tw-fleet/typst_fleet_core_bg.wasm" + (rev ? "?v=" + rev.content : ""));
+      } catch {}
+    </script>
+    <link rel="prefetch" href="/v1/fonts/scan.bin" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='4' fill='%232f6b4f'/%3E%3Cpath d='M7 7h10M12 7v10' stroke='%23f7f5ef' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#f3f1ea" />
+    <!-- Pre-paint: paper background + system font, so there is no white
+         flash before the bundle stylesheets arrive. -->
+    <style>
+      html { background: #f3f1ea; }
+      html[data-theme='dark'] { background: #1c1a16; }
+      html[data-theme='start23'] { background: #101014; }
+      html[data-theme='tub'] { background: #f0f0ee; }
+      html[data-theme='ubuntu'] { background: #2c001e; }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme]), html[data-theme='system'] { background: #1c1a16; }
+      }
+      body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    </style>
+    <script>
+      try {
+        const settings = JSON.parse(localStorage.getItem("global-settings") || "null");
+        const theme = settings && settings.theme ? settings.theme : "system";
+        document.documentElement.setAttribute("data-theme", theme);
+        const eff = theme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme;
+        const themeColor = eff === "dark" ? "#1c1a16" : eff === "start23" ? "#101014" : eff === "ubuntu" ? "#2c001e" : "#f3f1ea";
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="app-root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

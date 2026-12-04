@@ -1,0 +1,73 @@
+# Typst Platform: backend + Caddy.
+#
+#   docker compose up -d --build
+#   MEMORY_LIMIT=900M docker compose up -d --build     # a 1 GB machine
+#
+# The container's limit is the backend's only memory bound: it runs on Bun, which measured
+# about 100 MB with ten thousand sessions open. The default leaves room for a load that fills a
+# core (150-250 MB), the SQLite page cache, and conversion bursts.
+services:
+  typst-app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: typst-platform
+    restart: unless-stopped
+    expose:
+      - "8070"
+    volumes:
+      - typst-data:/data
+    environment:
+      - PORT=8070
+      - AUTH_DB=/data/typst.db
+      - AUTH_DATA_DIR=/data/auth
+      - TYPST_DATA_DIR=/data/editor
+      # set APP_ORIGIN to the address users reach: secure cookies are the default in production
+      - APP_ORIGIN=${APP_ORIGIN:-}
+      # What one server gives before it refuses. Left out, the server's own defaults apply;
+      # deploy/.env.example says what each one does.
+      - MAX_SESSIONS=${MAX_SESSIONS:-}
+      - SESSIONS_PER_USER=${SESSIONS_PER_USER:-}
+      - MAX_INFLIGHT=${MAX_INFLIGHT:-}
+      - MAX_LAG_MS=${MAX_LAG_MS:-}
+      - MAX_UNSENT_BYTES=${MAX_UNSENT_BYTES:-}
+      - EDITOR_LOG_TRAFFIC=${EDITOR_LOG_TRAFFIC:-}
+    # Ten thousand editor sessions are ten thousand open sockets, and a shutdown that writes
+    # everything out must be allowed to finish.
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    # The kernel's queue of connections waiting to be accepted. After a restart every editor
+    # reconnects at once; a short queue means the surplus is reset before the server sees it.
+    sysctls:
+      net.core.somaxconn: 4096
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: ${MEMORY_LIMIT:-1536M}
+        reservations:
+          memory: ${MEMORY_RESERVE:-256M}
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: typst-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    environment:
+      # Caddy reaches the backend by its service name, not as localhost (deploy/Caddyfile)
+      - BACKEND_ADDR=typst-app:8070
+    depends_on:
+      - typst-app
+
+volumes:
+  typst-data:
+  caddy-data:
+  caddy-config:

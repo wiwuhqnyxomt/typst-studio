@@ -1,0 +1,52 @@
+/* ColumnResize — the hit strip on a column's divider edge. Transparent;
+   a 2px accent line appears on hover/drag so the affordance is discoverable
+   without adding visual noise. Sits INSIDE the column (panels clip their
+   own overflow), spanning the full height. */
+
+.typst-colhandle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  z-index: 6;
+  cursor: col-resize;
+  touch-action: none;
+}
+.typst-colhandle--right {
+  right: 0;
+}
+.typst-colhandle--left {
+  left: 0;
+}
+
+.typst-colhandle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+/* the accent sits flush against the column's real divider line, so the
+   grab affordance and the visible border are the SAME line */
+.typst-colhandle--right::after {
+  right: 0;
+}
+.typst-colhandle--left::after {
+  left: 0;
+}
+.typst-colhandle:hover::after,
+.typst-colhandle:active::after {
+  background: var(--action-primary);
+}
+
+/* while any column handle is being dragged: keep the cursor and block
+   text selection / iframe flicker everywhere */
+body.typst-colresizing {
+  cursor: col-resize;
+  user-select: none;
+}
+body.typst-colresizing * {
+  cursor: col-resize !important;
+}

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Typst</title>
+<link rel="stylesheet" href="/assets/typst-app.css">
+<script src="/assets/theme-init.js"></script>
+</head>
+<body class="signin">
+<div id="app">
+  <!--RAIL-->
+  <div id="sheet">
+    <div id="top-bar">
+      <a href="/" class="back">
+        <img src="/assets/icons/16-chevron-left.svg" alt="" width="16" height="16">
+        Back to homepage
+      </a>
+    </div>
+    <div id="target">
+      <h1>Set up Typst</h1>
+      <p>Create the first administrator account to finish setting up this instance.</p>
+      <p>Anyone who can reach this page can create the administrator. Restrict access until setup is complete.</p>
+      <div id="msg" class="status error" role="alert" hidden></div>
+      <form id="form">
+        <div class="field">
+          <input type="text" id="name" autocomplete="name" value="Administrator" required>
+          <label for="name">Name</label>
+        </div>
+        <div class="field">
+          <input type="email" id="email" autocomplete="username" required>
+          <label for="email">Email address</label>
+        </div>
+        <div class="field">
+          <input type="password" id="password" autocomplete="new-password" minlength="8" required>
+          <label for="password">Password</label>
+        </div>
+        <div class="field">
+          <input type="password" id="confirm" autocomplete="new-password" minlength="8" required>
+          <label for="confirm">Confirm password</label>
+        </div>
+        <div class="submit-row">
+          <button type="submit" class="primary">Create administrator</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+function showError(message) {
+  $('msg').textContent = message;
+  $('msg').hidden = false;
+}
+function syncField(input) {
+  input.closest('.field').classList.toggle('has-text', input.value.length > 0);
+}
+document.querySelectorAll('.field input').forEach((input) => {
+  input.addEventListener('input', () => syncField(input));
+  syncField(input);
+});
+fetch('/api/setup/status').then(async (res) => {
+  if (!res.ok) throw new Error('Could not check setup status.');
+  const status = await res.json();
+  if (!status.needsSetup) return location.replace('/admin');
+  if (status.adminEmail) {
+    $('email').value = status.adminEmail;
+    syncField($('email'));
+  }
+}).catch((error) => showError(error.message));
+
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('msg').hidden = true;
+  if ($('password').value !== $('confirm').value) return showError('The passwords do not match.');
+  const button = $('form').querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const res = await fetch('/api/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: $('name').value.trim(),
+        email: $('email').value.trim(),
+        password: $('password').value,
+      }),
+    });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.error?.message || 'Could not create the administrator.');
+    location.assign('/admin');
+  } catch (error) {
+    showError(error.message || 'Could not reach the server.');
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

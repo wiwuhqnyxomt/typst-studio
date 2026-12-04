@@ -1,0 +1,36 @@
+[Unit]
+Description=Typst Collaborative Editor Platform (Pure Rust Backend)
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=typst
+Group=typst
+WorkingDirectory=/srv/typst/packages/backend-rs
+ExecStart=/srv/typst/packages/backend-rs/target/release/typst-backend-rs
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8070
+Environment=EDITOR_LAZY_PROJECTS=auto
+EnvironmentFile=-/srv/typst/deploy/.env
+
+Restart=always
+RestartSec=2
+LimitNOFILE=131072
+TimeoutStopSec=30
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/typst/data
+ProtectHome=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=typst-backend-rs
+
+[Install]
+WantedBy=multi-user.target

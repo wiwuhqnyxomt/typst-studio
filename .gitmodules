@@ -1,0 +1,3 @@
+[submodule "typst-platform/typst-fleet"]
+	path = typst-platform/typst-fleet
+	url = https://github.com/wiwuhqnyxomt/typst-fleet.git

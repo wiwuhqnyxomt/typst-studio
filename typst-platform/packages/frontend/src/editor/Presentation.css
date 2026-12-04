@@ -1,0 +1,238 @@
+/* Presentation — the fullscreen slideshow chrome (mirrors the bundled
+   app's PresentationPanel: black container, contain-fit slide, auto-hiding
+   stop/navigation overlays, blackout). */
+
+.presentation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000; /* above the editor, menus and modals */
+  background: #000;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  user-select: none;
+}
+.presentation-overlay.is-idle {
+  cursor: none;
+}
+
+.presentation-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.presentation-slide {
+  object-fit: contain;
+  background: #ffffff;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+}
+.presentation-overlay.is-blackout .presentation-slide {
+  visibility: hidden; /* blackout `full` behavior: black screen */
+}
+
+.presentation-loading {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* HTML-preview gate (the bundled app's noPresentationMode screen) */
+.presentation-gate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  color: var(--text-primary);
+}
+.presentation-gate svg {
+  color: var(--action-warning);
+}
+.presentation-gate p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Auto-hiding tool overlays */
+.presentation-tools {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--layer-2);
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  box-shadow: var(--effect-shadow-modal, 0 4px 16px rgba(0, 0, 0, 0.3));
+  transition: opacity 200ms ease;
+}
+.presentation-tools.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.presentation-tools--close {
+  top: 16px;
+  right: 16px;
+}
+.presentation-tools--controls {
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* In speaker mode the sidebar occupies the right 340px — keep the floating
+   controls centered over the slide column, not the whole overlay. */
+.presentation-overlay.is-speaker .presentation-tools--controls {
+  left: calc((100% - 340px) / 2);
+}
+.presentation-overlay.is-speaker .presentation-tools--close {
+  right: calc(340px + 16px);
+}
+
+.presentation-counter {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  padding: 0 6px;
+  min-width: 52px;
+  text-align: center;
+}
+.presentation-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border-secondary);
+  margin: 0 3px;
+}
+.presentation-blackout-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ==========================================================================
+   Speaker mode (the bundled SpeakerPanel) — current slide + right sidebar
+   (upcoming slide, local time, talk timer, speaker notes) + progress bar.
+   ========================================================================== */
+
+.presentation-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+}
+.presentation-body .presentation-stage {
+  flex: 1;
+  min-width: 0; /* the slide contain-fits inside the narrower main column */
+}
+
+.presentation-sidebar {
+  width: 340px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  background: var(--layer-1);
+  border-left: 1px solid var(--border-secondary);
+  overflow-y: auto;
+}
+
+.presentation-upcoming {
+  margin: 0;
+}
+.presentation-upcoming figcaption {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.presentation-upcoming-slide {
+  display: block;
+  width: 100%;
+  height: auto; /* intrinsic canvas ratio keeps the slide's aspect */
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+.presentation-upcoming-empty {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 18px 0;
+  text-align: center;
+  border: 1px dashed var(--border-secondary);
+  border-radius: 4px;
+}
+
+.presentation-clocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.presentation-clock {
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: var(--layer-2);
+}
+.presentation-clock p {
+  margin: 0 0 2px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.presentation-clock > div {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+.presentation-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.presentation-notes {
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: var(--layer-2);
+}
+.presentation-note-content {
+  flex: 1;
+  white-space: pre-wrap;
+  color: var(--text-primary);
+  line-height: 1.45;
+  font-size: 13px; /* the em scale on this element scales from here */
+}
+.presentation-note-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+.presentation-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.presentation-progress-fill {
+  height: 100%;
+  background: var(--action-primary);
+  transition: width 140ms ease;
+}

@@ -1,0 +1,176 @@
+.app-shell {
+  display: grid;
+  grid-template:
+    'aside main' minmax(0, 1fr)
+    / 64px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.app-shell.has-header {
+  grid-template:
+    'back header' var(--topbar-h)
+    'aside main' minmax(0, 1fr)
+    / 64px minmax(0, 1fr);
+}
+
+:root {
+  --topbar-h: 40px;
+}
+
+.app-shell-back {
+  grid-area: back;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--layer-2);
+  border-bottom: 1px solid var(--border-secondary);
+}
+
+.app-shell-back-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.app-shell-back-button:hover {
+  background: var(--action-secondary-hover);
+  color: var(--text-primary);
+}
+
+.app-shell-back-button:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 2px;
+}
+
+.app-shell-header {
+  grid-area: header;
+  min-width: 0;
+  position: relative;
+  z-index: 30; /* overlays (menus) in the header float above the rail/main */
+}
+.app-shell-aside {
+  grid-area: aside;
+  min-height: 0;
+  background-color: var(--layer-3);
+  color: var(--text-secondary);
+}
+
+.app-shell-main {
+  grid-area: main;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+@media (max-width: 700px) {
+  .app-shell {
+    grid-template:
+      'aside' 56px
+      'main' minmax(0, 1fr)
+      / minmax(0, 1fr);
+  }
+
+  .app-shell.has-header {
+    grid-template:
+      'header' var(--topbar-h)
+      'aside' 56px
+      'main' minmax(0, 1fr)
+      / minmax(0, 1fr);
+  }
+
+  .app-shell.has-header.has-back {
+    grid-template:
+      'back header' var(--topbar-h)
+      'aside aside' 56px
+      'main main' minmax(0, 1fr)
+      / 48px minmax(0, 1fr);
+  }
+
+  .app-shell:not(.has-back) .app-shell-back {
+    display: none;
+  }
+
+  .app-shell-aside {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .app-shell-aside > .typst-editor-sidebar-rail {
+    width: 100%;
+    height: 56px;
+    padding: 0 var(--workspace-mobile-gutter, 20px);
+    flex-direction: row;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-secondary);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .app-shell-aside > .typst-editor-sidebar-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-shell-aside .rail-top,
+  .app-shell-aside .rail-bottom {
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .app-shell-aside .rail-top {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .app-shell-aside .rail-btn {
+    width: 36px;
+    height: 48px;
+  }
+
+  .app-shell-aside .rail-btn::before {
+    top: 3px;
+    left: 0;
+    width: 36px;
+  }
+
+  .app-shell-aside .rail-logo {
+    width: auto;
+    padding: 0 2px;
+    margin: 0;
+    display: none;
+  }
+
+  .workspace-switcher-control {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+
+  .app-shell-aside .workspace-switcher-control .rail-btn {
+    width: 48px;
+    justify-content: center;
+  }
+
+  .app-shell-aside .workspace-switcher-control .rail-btn::before {
+    left: 3px;
+    width: 42px;
+  }
+
+  .typst-menu.workspace-switcher {
+    max-width: calc(100vw - 8px);
+  }
+
+}

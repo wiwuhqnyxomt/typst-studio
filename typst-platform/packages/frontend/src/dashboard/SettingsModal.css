@@ -1,0 +1,79 @@
+.quick-settings {
+  display: flex;
+  gap: 16px;
+  min-height: 320px;
+}
+.quick-settings-nav {
+  flex: 0 0 140px;
+  border-right: 1px solid var(--border-secondary);
+  padding-right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.quick-settings-nav-button {
+  text-align: left;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+}
+.quick-settings-nav-button[aria-pressed="true"] {
+  background: var(--action-secondary-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.quick-settings-nav-button:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: -2px;
+}
+.quick-settings-content {
+  flex: 1;
+  min-width: 0;
+  padding-left: 8px;
+}
+.quick-settings-heading { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.quick-settings-description { margin: 0 0 16px; font-size: 12.5px; color: var(--text-secondary); }
+.quick-settings-account { display: flex; flex-direction: column; gap: 12px; margin: 0; font-size: 13px; }
+.quick-settings-account dt { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 2px; }
+.quick-settings-account dd { margin: 0; overflow-wrap: anywhere; }
+.quick-settings-signout { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-secondary); }
+.quick-settings-tier {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.quick-settings-tier h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.quick-settings-tier p { margin: 0; font-size: 12px; color: var(--text-secondary); }
+.quick-settings-quotas {
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.quick-settings-quota {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.quick-settings-quota > span { color: var(--text-secondary); }
+@media (max-width: 500px) {
+  .quick-settings { flex-direction: column; min-height: 0; }
+  .quick-settings-nav {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0 0 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-secondary);
+  }
+  .quick-settings-content { padding-left: 0; }
+}

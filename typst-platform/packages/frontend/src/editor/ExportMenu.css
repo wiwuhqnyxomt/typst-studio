@@ -1,0 +1,305 @@
+.typst-export-popover {
+  width: min(450px, 90vw);
+  background: var(--layer-1, #ffffff);
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--border-modal, rgba(0, 0, 0, 0.12));
+  color: var(--text-primary, #1e1f24);
+  font-family: inherit;
+  font-size: 13px;
+  overflow: hidden;
+  user-select: none;
+  animation: exportPopoverFadeIn 120ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 1000;
+}
+
+@keyframes exportPopoverFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.export-popover-header {
+  padding: 12px 14px 10px 14px;
+}
+
+.export-popover-header h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary, #1e1f24);
+}
+
+.export-popover-sections {
+  display: flex;
+  flex-direction: column;
+}
+
+.export-accordion {
+  border-top: 1px solid var(--border-secondary, rgba(0, 0, 0, 0.08));
+}
+
+.export-accordion-header {
+  display: flex;
+  align-items: center;
+  padding: 12px 14px;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 80ms ease;
+}
+
+.export-accordion-header:hover {
+  background: var(--action-secondary-hover, rgba(0, 0, 0, 0.03));
+}
+
+.export-accordion-header.is-disabled {
+  cursor: default;
+}
+
+.export-accordion-header.is-disabled:hover {
+  background: transparent;
+}
+
+.export-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  color: var(--text-secondary, #656771);
+  flex-shrink: 0;
+}
+
+.export-accordion-header h3 {
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary, #1e1f24);
+  flex: 1;
+}
+
+.export-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.export-previewed-tag {
+  font-style: italic;
+  font-size: 12px;
+  color: var(--text-secondary, #656771);
+}
+
+.export-preview-link {
+  background: none;
+  border: none;
+  color: var(--text-link, #2383e2);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.export-settings-link {
+  background: none;
+  border: none;
+  color: var(--text-disabled, #8e909a);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.export-settings-link:hover {
+  color: var(--text-primary, #1e1f24);
+}
+
+.export-dl-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary, #1e1f24);
+  cursor: pointer;
+  transition: background 100ms ease;
+}
+
+.export-dl-icon-btn:hover {
+  background: var(--action-secondary-shaded, rgba(0, 0, 0, 0.08));
+}
+
+.export-accordion-body {
+  background: var(--layer-2, #f5f6f8);
+  padding: 12px 14px 16px 14px;
+  box-shadow: inset 0 5px 6px -5px rgba(0, 0, 0, 0.15);
+  display: grid;
+  grid-template-columns: minmax(80px, 1.2fr) minmax(140px, 2.5fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.export-grid-row {
+  display: contents;
+}
+
+.export-grid-row label,
+.export-grid-row-standard label,
+.export-grid-row-check label {
+  color: var(--text-primary, #1e1f24);
+  font-size: 12.5px;
+  font-weight: 400;
+  user-select: none;
+  align-self: center;
+}
+
+.label-with-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.export-info-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary, #8e909a);
+  cursor: help;
+}
+
+input.export-select,
+select.export-select,
+input.export-number-input,
+input.export-text-input,
+.export-select,
+.export-number-input,
+.export-text-input {
+  width: 100%;
+  height: 28px !important;
+  line-height: 26px !important;
+  padding: 0 8px !important;
+  border-radius: 4px !important;
+  border: 1px solid var(--border-secondary, rgba(0, 0, 0, 0.15)) !important;
+  background: var(--layer-1, #ffffff) !important;
+  color: var(--text-primary, #1e1f24) !important;
+  font-size: 12.5px !important;
+  font-family: inherit !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+}
+
+input.export-select:focus,
+select.export-select:focus,
+input.export-number-input:focus,
+input.export-text-input:focus,
+.export-select:focus,
+.export-number-input:focus,
+.export-text-input:focus {
+  border-color: var(--action-brand, #2383e2) !important;
+}
+
+.export-grid-row-standard {
+  display: contents;
+}
+
+.export-pills-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.export-standard-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--border-secondary, rgba(0, 0, 0, 0.14));
+  background: var(--layer-1, #ffffff);
+  color: var(--text-secondary, #52545d);
+  cursor: pointer;
+  transition: all 100ms ease;
+}
+
+.export-standard-pill:hover {
+  border-color: var(--action-brand, #2383e2);
+  color: var(--text-primary, #1e1f24);
+}
+
+.export-standard-pill.is-active {
+  background: var(--action-brand, #2383e2);
+  border-color: var(--action-brand, #2383e2);
+  color: #ffffff;
+}
+
+.export-standard-pill:disabled,
+.export-standard-pill.is-disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
+  border-color: var(--border-secondary, rgba(0, 0, 0, 0.1));
+}
+
+.export-prop-warn-icon {
+  color: #d97706;
+}
+
+.export-standard-properties ul li.export-prop-warning {
+  color: #b45309;
+}
+
+.export-standard-properties {
+  grid-column: 1 / -1;
+  color: var(--text-secondary, #656771);
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: -2px;
+}
+
+.export-standard-properties hr {
+  border: none;
+  border-top: 1px solid var(--border-secondary, rgba(0, 0, 0, 0.08));
+  margin: 4px 0 8px 0;
+}
+
+.export-standard-properties ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.export-standard-properties ul li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.export-prop-check {
+  color: var(--action-brand, #2383e2);
+}
+
+.export-grid-row-check {
+  display: contents;
+}
+
+.export-grid-row-check .export-checkbox {
+  justify-self: end;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--action-brand, #2383e2);
+  cursor: pointer;
+}

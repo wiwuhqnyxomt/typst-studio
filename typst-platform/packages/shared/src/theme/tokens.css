@@ -1,0 +1,261 @@
+/* =============================================================================
+ * Typst Unified Design Tokens & Theming System
+ * Extracted and normalized from typst.app's production bundle.
+ * ============================================================================= */
+
+/* 1. Font Faces */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/Inter-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/Inter-Italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/assets/fonts/Inter-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/Inter-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/Inter-Bold.woff2") format("woff2");
+}
+
+/* 2. Light Theme (Default) */
+:root,
+.forceLight {
+  --monospace: "Cascadia Mono", monospace;
+  --text-light: #fdfdfd;
+  --text-dark: #19181f;
+  --action-primary: #007aff;
+  --action-primary-selected: #007aff;
+  --action-primary-hover: #004dc6;
+  --action-primary-hover-transparent: #004dc61a;
+  --action-primary-active: #00298c;
+  --action-primary-active-transparent: #00298c59;
+  --action-primary-disabled: #007aff80;
+  --action-brand: #00afc6;
+  --action-brand-hover: #239dad;
+  --action-brand-active: #19798d;
+  --action-brand-disabled: #00afc680;
+  --action-secondary-plain: #fdfdfd;
+  --action-secondary-shaded: #eff0f3;
+  --action-secondary-hover: #e4e5ea;
+  --action-secondary-active: #d7d9e0;
+  --action-secondary-disabled: #eff0f380;
+  --action-upsale: #145b49;
+  --action-upsale-shaded: #d1ffe2;
+  --action-upsale-hover: #a6fbc9;
+  --action-upsale-active: #80f4b6;
+  --action-critical: #ea3e47;
+  --action-critical-hover: #b9312d;
+  --action-critical-active: #85291d;
+  --action-critical-disabled: #ea3e4780;
+  --action-warning: #f88938;
+  --selection-background: #bdd4dbb3;
+  --selection-background-disabled: #d7d9e0;
+  --selection-active-line: #b6ebff44;
+  --selection-active-line-gutter: #e8f9ff;
+  --selection-active-line-disabled: #e5ecf04d;
+  --selection-active-line-gutter-disabled: #e5ecf0;
+  --caret: #007bff52;
+  --text-primary: #19181f;
+  --text-nav: #3b3a48;
+  --text-secondary-rgb: 86, 85, 101;
+  --text-secondary: rgba(var(--text-secondary-rgb), 1);
+  --text-brand-secondary: #0a3649;
+  --text-brand: #11566c;
+  --text-inverted: #fdfdfd;
+  --text-disabled: #19181f80;
+  --text-link: #007aff;
+  --text-drop: #00298c;
+  --text-critical: #b9312d;
+  --text-warning: #b14c00;
+  --text-gutter: #bdbfcc;
+  --text-gutter-active: #b0b3c2;
+  --text-c-comment: #74747c;
+  --text-c-monospace: #6b6b6f;
+  --text-c-math-delim: #198810;
+  --text-c-math-op: #1d6c76;
+  --text-c-list-marker: #8b41b1;
+  --text-c-escape: #1d6c76;
+  --text-c-keyword: #d73948;
+  --text-c-null: #d73948;
+  --text-c-atom: #d73948;
+  --text-c-bool: #d73948;
+  --text-c-number: #b60157;
+  --text-c-string: #198810;
+  --text-c-func: #4b69c6;
+  --text-c-interpolated: #8b41b1;
+  --text-success: #1e7c61;
+  --layer-1: #fdfdfd;
+  --layer-2: #eff0f3;
+  --layer-3: #e4e5ea;
+  --layer-1-80: #fdfdfdcc;
+  --layer-2-80: #eff0f3cc;
+  --layer-inverted-1: #111015e6;
+  --layer-inverted-3: #4d4c5b;
+  --layer-control: #fdfdfd4d;
+  --layer-control-thumb: #fdfdfdcc;
+  --layer-overlay: #0000001a;
+  --layer-dropzone: #e8f9ff;
+  --layer-comment: #f2ffa2;
+  --layer-deletion: #f9d4cf;
+  --layer-insertion: #a5f9c8;
+  --border-primary-muted: #0065e9;
+  --border-primary: #001666;
+  --border-secondary-rgb: 189, 191, 204;
+  --border-secondary: rgba(var(--border-secondary-rgb), 1);
+  --border-panel: none;
+  --border-toolbar-button: #d7d9e0;
+  --border-critical: #611d14;
+  --border-modal: #d7d9e0;
+  --border-disabled: #0000001a;
+  --border-input: #8b8fa2;
+  --border-active-nav: none;
+  --border-focus: #007aff80;
+  --brand-primary: #239dad;
+  --border-brand: #19798d;
+  --border-success: #afd8c2;
+  --border-warning: #f7c000;
+  --effect-shadow-1: 0px 4px 12px #59556533;
+  --effect-shadow-page: 0px 4px 12px #59556533;
+  --effect-shadow-2: 0px 0px 12px #59556533, 0px 8px 48px #5955654d;
+  --effect-shadow-modal: 0px 0px 12px #59556533, 0px 8px 48px #5955654d;
+  --effect-shadow-menu: 0 0 0 1px #0000000d, 0 0 12px #5955651a, 0 2px 24px #59556533;
+  --project-icon-gradient: linear-gradient(325.34deg, #007aff 0%, #7fc9ff 100%);
+  --project-icon-border-thumb: linear-gradient(180deg, #c8f2ff 0%, #d7d9e000 66%);
+  --project-icon-gradient-thumb: linear-gradient(347.95deg, #007aff 0%, #3dc5ff00 60%);
+  --project-icon-corner-thumb: #c8f2ff;
+  --toast-background: #3b3a48;
+  --toast-background-shaded: #4d4c5b;
+  --toast-border: #111015e6;
+  --presentation-green: #2dab7d;
+  --blend-mode-comment: multiply;
+}
+
+/* 3. Dark Theme */
+:root[data-theme=dark],
+:root[data-theme=start23],
+:root[data-theme=ubuntu],
+:root[data-theme=christmas] {
+  --action-secondary-plain: #19181f;
+  --action-secondary-shaded: #2a2934;
+  --action-secondary-hover: #33323e;
+  --action-secondary-active: #444352;
+  --action-secondary-disabled: #2a293480;
+  --action-upsale: #d1ffe2;
+  --action-upsale-shaded: #145b49;
+  --action-upsale-hover: #1e7c61;
+  --action-upsale-active: #2dab7d;
+  --action-critical: #ea3e47;
+  --action-critical-hover: #b9312d;
+  --action-critical-active: #85291d;
+  --action-critical-disabled: #ea3e4780;
+  --selection-background: #3b4345b3;
+  --selection-background-disabled: #4d4c5b;
+  --selection-active-line: #44545a31;
+  --selection-active-line-gutter: #475357;
+  --selection-active-line-disabled: #3538394d;
+  --selection-active-line-gutter-disabled: #353839;
+  --text-primary: #fdfdfd;
+  --text-nav: #eff0f3;
+  --text-secondary-rgb: 163, 167, 183;
+  --text-secondary: rgba(var(--text-secondary-rgb), 1);
+  --text-brand-secondary: #afd1d1;
+  --text-brand: #d9f8f4;
+  --text-inverted: #111015;
+  --text-disabled: #fdfdfd80;
+  --text-link: #3da8ff;
+  --text-drop: #e8f9ff;
+  --text-critical: #f75a5b;
+  --text-warning: #ff9554;
+  --text-gutter: #3b3a48;
+  --text-gutter-active: #b0b3c2;
+  --text-c-comment: #b0b3c2;
+  --text-c-monospace: #caccd6;
+  --text-c-math-delim: #80f4b6;
+  --text-c-math-op: #d9f8f4;
+  --text-c-list-marker: #caa8ff;
+  --text-c-escape: #d9f8f4;
+  --text-c-keyword: #ffa49d;
+  --text-c-null: #ffa49d;
+  --text-c-atom: #ffa49d;
+  --text-c-bool: #ffa49d;
+  --text-c-number: #ff7d79;
+  --text-c-string: #80f4b6;
+  --text-c-func: #7cd5ff;
+  --text-c-interpolated: #caa8ff;
+  --text-success: #5de8a4;
+  --layer-1: #19181f;
+  --layer-2: #2a2934;
+  --layer-3: #3b3a48;
+  --layer-1-80: #19181fcc;
+  --layer-2-80: #2a2934cc;
+  --layer-inverted-1: #eff0f3e6;
+  --layer-inverted-3: #e4e5ea;
+  --layer-control: #19181f4d;
+  --layer-control-thumb: #19181fcc;
+  --layer-overlay: #b0b3c2b3;
+  --layer-dropzone: #004e66;
+  --layer-comment: #7e7336;
+  --layer-deletion: #85291d;
+  --layer-insertion: #1e7c61;
+  --border-primary: #a6eaff;
+  --border-secondary-rgb: 59, 58, 72;
+  --border-panel: 1px solid #3b3a48;
+  --border-toolbar-button: #4d4c5b;
+  --border-critical: #ffcbc4;
+  --border-modal: #2a2934;
+  --border-disabled: #fdfdfd1a;
+  --border-input: #565565;
+  --border-active-nav: 1px solid #565565;
+  --border-focus: #007aff80;
+  --brand-primary: #00afc6;
+  --border-success: #5de8a4;
+  --border-warning: #f7c000;
+  --effect-shadow-1: none;
+  --effect-shadow-page: 0px 4px 12px #e9e7ef33;
+  --effect-shadow-2: none;
+  --effect-shadow-modal: 0px 0px 12px #59556533, 0px 8px 48px #5955654d;
+  --effect-shadow-menu: none;
+  --project-icon-gradient: linear-gradient(325.34deg, #004dc6 0%, #5cbeff 100%);
+  --project-icon-gradient-thumb: linear-gradient(347.95deg, #004dc6 0%, #3dc5ff00 60%);
+  --text-dark: #111015;
+  --blend-mode-comment: lighten;
+}
+
+/* 4. Global Baseline Resets */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  background-color: var(--action-secondary-shaded);
+  -webkit-font-smoothing: antialiased;
+}
+

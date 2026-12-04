@@ -1,0 +1,69 @@
+# Caddyfile for Typst Unified Platform
+# Optimized for OCI Free Tier (Arm64 or AMD) with automatic TLS, Brotli/Zstandard, and COOP/COEP.
+#
+# For a real domain replace the site addresses below, e.g.:
+#   typst.example.com {
+#       tls you@example.com
+#       ...
+#   }
+# Caddy then provisions/renews certificates automatically (ACME).
+
+{
+	# Smaller admin endpoint surface on a public VM
+	admin off
+}
+
+:80, :443 {
+	# Encode with Zstandard and Gzip (zstd is what the typst client prefers)
+	encode zstd gzip
+
+	# Critical Security Headers for WebAssembly Threads (SharedArrayBuffer).
+	# Applied to static files AND proxied responses (backend sets its own
+	# values too; matching here means consistent headers even for Caddy-served assets).
+	header {
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Embedder-Policy "require-corp"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	# Serve the built SPA + static assets straight from disk: no Node event
+	# loop time, no backend hop, HTTP/2/3 + compression for free. The backend
+	# keeps the same routes as fallback (direct :8070 access, local dev).
+	# `file {path}`: only where Caddy has the built frontend — the systemd install does, at the
+	# path below. In docker compose it does not, and every request goes to the backend, which
+	# serves the same files out of its image.
+	@static {
+		path /assets/* /preview/* /fonts/* /favicon.ico /manifest.webmanifest
+		file {path}
+	}
+	handle @static {
+		root * /srv/typst/packages/frontend/dist
+		file_server
+	}
+
+	# The access log. The backend logs every request in development and none in production
+	# (NODE_ENV=production): tens of thousands of lines a second under load, each a
+	# synchronous write. This is where they go instead.
+	log {
+		output stdout
+		format json
+	}
+
+	# Reverse Proxy to Typst Backend (HTTP + WebSockets).
+	# NOTE: single-worker defaults to localhost:8070; for 2-OCPU multi-worker deployments,
+	# set BACKEND_ADDR="localhost:8071 localhost:8072" (with typst-platform@8071 & @8072).
+	# The backend's /health answers 503 when its database does not answer; when that is all
+	# Caddy can get from it, it stops sending users there until the check passes again.
+	reverse_proxy {$BACKEND_ADDR:localhost:8070} {
+		lb_policy ip_hash
+		health_uri /health
+		health_interval 10s
+		health_timeout 3s
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

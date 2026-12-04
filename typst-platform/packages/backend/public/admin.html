@@ -1,0 +1,3490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration – Typst Management Console</title>
+<!-- Editor origin, injected at serve time (see readPageWithRail in
+     src/rail-template.mjs) — the page must never hardcode a port. -->
+<meta name="app-origin" content="<!--APP_ORIGIN-->">
+<!-- Shared typst stylesheet (same tokens as the editor app) -->
+<link rel="stylesheet" href="/assets/typst-app.css">
+<script>
+  // Same theme bootstrap as the editor shell: honour localStorage("global-settings")
+  try {
+    const s = JSON.parse(localStorage.getItem('global-settings') || 'null');
+    document.documentElement.setAttribute('data-theme', s?.theme || 'light');
+  } catch { document.documentElement.setAttribute('data-theme', 'light'); }
+  // Early hash detection to prevent flash of wrong tab
+  const _earlyHash = (location.hash || '').replace(/^#/, '');
+  if (_earlyHash) {
+    document.documentElement.setAttribute('data-initial-tab', _earlyHash);
+  }
+</script>
+<style>
+[hidden] {
+  display: none !important;
+}
+/* =============================================================================
+   TYPST EDITOR DESIGN SYSTEM FOR ADMINISTRATION CONSOLE
+   ============================================================================= */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--layer-2);
+  color: var(--text-primary);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+#appRoot {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  grid-template-rows: 44px 1fr;
+  grid-template-areas:
+    "sidebar topbar"
+    "sidebar main";
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--layer-2);
+}
+
+/* 1. LEFT RAIL — unified rail template (src/rail-template.mjs); the
+   aside's classes (.typst-editor-sidebar-rail) come from typst-app.css.
+   Only the grid placement is page-specific here. */
+.app-rail {
+  grid-area: sidebar;
+  height: 100vh;
+}
+.app-rail .rail-btn { height: 40px; }
+.app-rail .rail-btn::before { top: 0; left: 12px; width: 40px; height: 40px; }
+.app-rail .rail-logo { padding: 8px 0; }
+.app-rail .rail-top { scrollbar-width: thin; }
+
+/* 2. TOPBAR */
+.app-topbar {
+  grid-area: topbar;
+  height: 44px;
+  background: var(--layer-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 0 16px;
+  user-select: none;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.topbar-left .kpi-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topbar-left .kpi-bar::-webkit-scrollbar { display: none; }
+.topbar-left .kpi-bar .kpi-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.topbar-left .kpi-bar .kpi-item b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.topbar-left .kpi-bar .kpi-sep {
+  color: var(--border-secondary);
+  user-select: none;
+  font-size: 12px;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .topbar-left .kpi-bar .kpi-item:nth-child(n+10) { display: none; }
+}
+@media (max-width: 900px) {
+  #who { display: none; }
+  .topbar-left .kpi-bar { display: none; }
+}
+/* 3. MAIN CANVAS SHEET */
+.app-stage {
+  grid-area: main;
+  background: var(--layer-1);
+  border-top-left-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--border-secondary);
+  border-right: none;
+  border-bottom: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  height: calc(100vh - 44px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage-content {
+  padding: 24px 32px 80px;
+  flex: 1;
+  min-width: 0;              /* let wide tables scroll instead of clipping */
+}
+
+/* Data tables are wide (up to 8 columns). Below ~1100px they scroll inside
+   their own box rather than being cut off by the stage. */
+.stage-content .spreadsheet-wrap table.spreadsheet {
+  min-width: 860px;
+  table-layout: auto;
+}
+.stage-content .spreadsheet-wrap table.spreadsheet td:last-child,
+.stage-content .spreadsheet-wrap table.spreadsheet th:last-child {
+  min-width: 210px;
+  white-space: nowrap;
+}
+
+/* System panel 2-column card grid */
+.system-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.system-card {
+  background: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  min-width: 0;
+  overflow: hidden;
+}
+.system-card h3 {
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-secondary);
+  padding-bottom: 10px;
+}
+.key-value-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: auto !important;
+  border-collapse: collapse;
+}
+.key-value-table th,
+.key-value-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-secondary);
+  min-width: 0 !important;
+  white-space: normal !important;
+  font-size: 12.5px;
+}
+.key-value-table th {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.key-value-table td {
+  color: var(--text-primary);
+}
+.stage-content > section {
+  overflow-x: auto;
+}
+/* reclaim the padding before resorting to scrolling */
+@media (max-width: 900px) {
+  .stage-content { padding: 16px 16px 60px; }
+}
+/* The wide tables scroll inside .spreadsheet-wrap. macOS hides overlay
+   scrollbars, so a scrollable table just looks cut off (the Delete button in the
+   users table was unreachable). Force a thin, always-visible bar. */
+.spreadsheet-wrap { scrollbar-width: thin; }
+.spreadsheet-wrap::-webkit-scrollbar { height: 10px; }
+.spreadsheet-wrap::-webkit-scrollbar-thumb {
+  background: var(--border-secondary);
+  border-radius: 5px;
+}
+.spreadsheet-wrap::-webkit-scrollbar-track { background: transparent; }
+
+/* Reset inner panel borders */
+.panel {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Modern Toolbar and inputs */
+.toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+input.search, input[type="text"], input[type="password"], input[type="email"], input[type="number"], select {
+  background: var(--layer-2);
+  border: 1px solid var(--border-input, var(--border-secondary));
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--action-primary);
+  box-shadow: 0 0 0 2px var(--action-primary-hover-transparent);
+}
+</style>
+<script>
+  // Same theme bootstrap as the editor shell (localStorage "global-settings")
+  try {
+    const s = JSON.parse(localStorage.getItem('global-settings') || 'null');
+    document.documentElement.setAttribute('data-theme', s?.theme || 'light');
+  } catch { document.documentElement.setAttribute('data-theme', 'light'); }
+</script>
+</head>
+<body>
+
+<div id="appRoot">
+  <!-- 1. LEFT RAIL (Matches Typst Editor Navbar) -->
+  <!--RAIL-->
+
+  <!-- 2. TOPBAR -->
+  <header class="app-topbar">
+    <div class="topbar-left">
+      <div id="kpiBar" class="kpi-bar"></div>
+    </div>
+    <div class="topbar-right">
+      <span id="who" class="muted"></span>
+      <button class="small" id="signout">Sign out</button>
+    </div>
+  </header>
+
+
+  <!-- 4. MAIN STAGE CANVAS (Typst sheet) -->
+  <main class="app-stage" id="main" hidden>
+    <div class="stage-content">
+
+    <!-- 1. USERS PANEL -->
+    <section class="panel" data-panel="users" hidden>
+      <div class="toolbar">
+        <input type="text" id="userSearch" class="search" placeholder="Filter by name, email, or ID…">
+        <select id="userFilter" style="max-width:160px;padding:6px 10px;font-size:13px">
+          <option value="all">All Statuses</option>
+          <option value="admin">Administrators</option>
+          <option value="active">Active Accounts</option>
+          <option value="disabled">Disabled Accounts</option>
+          <option value="mfa">MFA Enabled</option>
+        </select>
+        <span class="grow"></span>
+        <button class="primary small" id="btnCreateUser">+ Create User</button>
+        <button class="small" id="reloadUsers">Reload</button>
+      </div>
+
+      <div class="spreadsheet-wrap">
+        <table class="spreadsheet">
+          <colgroup>
+            <col style="width:28%">
+            <col style="width:16%">
+            <col style="width:10%">
+            <col style="width:10%">
+            <col style="width:16%">
+            <col style="width:20%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>User / Identity</th>
+              <th>Security &amp; Role</th>
+              <th class="num-cell">Active Sessions</th>
+              <th class="num-cell">Packages</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="userRows"><tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Loading users…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. PROJECTS PANEL -->
+    <section class="panel" data-panel="projects" hidden>
+      <div class="toolbar">
+        <input type="text" id="projectSearch" class="search" placeholder="Search projects by name or ID…">
+        <span class="grow"></span>
+        <button class="small" id="reloadProjects">Reload</button>
+      </div>
+      <div class="spreadsheet-wrap">
+        <table class="spreadsheet" id="projectsSpreadsheet">
+          <colgroup>
+            <col style="width:22%">
+            <col style="width:16%">
+            <col style="width:16%">
+            <col style="width:8%">
+            <col style="width:9%">
+            <col style="width:14%">
+            <col style="width:9%">
+            <col style="width:250px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Project Name</th>
+              <th>Owner</th>
+              <th>Project ID</th>
+              <th class="num-cell">Files</th>
+              <th class="num-cell">Disk Size</th>
+              <th>Sharing</th>
+              <th>Last Modified</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="projectRows"><tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Loading projects…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2.5 TEAMS PANEL -->
+    <section class="panel" data-panel="teams" hidden>
+      <div class="toolbar">
+        <input type="text" id="teamSearch" class="search" placeholder="Search teams by name or ID…">
+        <button class="primary small" id="btnOpenCreateTeam">+ New Team</button>
+        <span class="grow"></span>
+        <button class="small" id="reloadTeams">Reload</button>
+      </div>
+      <div class="spreadsheet-wrap">
+        <table class="spreadsheet">
+          <colgroup>
+            <col style="width:26%">
+            <col style="width:20%">
+            <col style="width:14%">
+            <col style="width:14%">
+            <col style="width:14%">
+            <col style="width:12%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Team Name</th>
+              <th>Team ID</th>
+              <th class="num-cell">Members</th>
+              <th class="num-cell">Shared Projects</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="teamRows"><tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Loading teams…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. INVITATIONS PANEL -->
+    <section class="panel" data-panel="invitations" hidden>
+      <div class="toolbar">
+        <input type="text" id="inviteSearch" class="search" placeholder="Search by recipient email or destination…">
+        <select id="inviteFilter" style="max-width:160px;padding:6px 10px;font-size:13px">
+          <option value="all">All Types</option>
+          <option value="project">Project Invitations</option>
+          <option value="team">Team Invitations</option>
+        </select>
+        <select id="inviteStatusFilter" style="max-width:160px;padding:6px 10px;font-size:13px">
+          <option value="all" selected>All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="accepted">Accepted</option>
+          <option value="declined">Declined</option>
+        </select>
+        <span class="grow"></span>
+        <button class="primary small" id="btnOpenCreateInvite">+ Invite by Email</button>
+        <button class="small" id="reloadInvitations">Reload</button>
+      </div>
+      <div class="spreadsheet-wrap">
+        <table class="spreadsheet" id="invitationsSpreadsheet">
+          <colgroup>
+            <col style="width:24%">
+            <col style="width:20%">
+            <col style="width:18%">
+            <col style="width:9%">
+            <col style="width:8%">
+            <col style="width:10%">
+            <col style="width:180px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Target Destination</th>
+              <th>Project / Team Owner</th>
+              <th>Recipient Email</th>
+              <th>Access Level</th>
+              <th>Status</th>
+              <th>Invited</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inviteRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. PACKAGES PANEL -->
+    <section class="panel" data-panel="packages" hidden>
+      <div class="toolbar">
+        <span class="muted">Private packages published to this instance (@local/...)</span>
+        <span class="grow"></span>
+        <button class="small" id="reloadPackages">Reload</button>
+      </div>
+      <div class="spreadsheet-wrap">
+        <table class="spreadsheet">
+          <colgroup>
+            <col style="width:25%">
+            <col style="width:12%">
+            <col style="width:20%">
+            <col style="width:18%">
+            <col style="width:15%">
+            <col style="width:10%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Package Name</th>
+              <th>Version</th>
+              <th>Publisher</th>
+              <th>Entrypoint</th>
+              <th>Released</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="packageRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. MAIL & OUTBOX PANEL -->
+    <section class="panel" data-panel="mail" hidden>
+      <div class="row" style="align-items:flex-start;gap:20px;flex-wrap:wrap;margin-bottom:24px">
+        <!-- SMTP SETTINGS CARD -->
+        <div style="flex:1.4;min-width:320px;background:var(--layer-2);padding:20px;border-radius:10px;border:1px solid var(--border-secondary)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+            <h3 style="margin:0;font-size:15px">Outgoing Mail (SMTP) Settings</h3>
+            <span id="smtpStatusBadge" class="badge">Checking…</span>
+          </div>
+          <p class="muted" style="font-size:12px;margin:0 0 16px">
+            Configure SMTP credentials to transmit verification, invitation, and password-reset emails directly to user inboxes.
+          </p>
+          <form id="formSmtpConfig">
+            <div class="row" style="gap:12px;margin-bottom:12px">
+              <label class="field" style="flex:2">
+                <span>SMTP Host / Server</span>
+                <input type="text" id="smtpHost" name="host" placeholder="smtp.gmail.com or mail.example.com">
+              </label>
+              <label class="field" style="flex:1">
+                <span>Port</span>
+                <input type="number" id="smtpPort" name="port" placeholder="587" value="587">
+              </label>
+            </div>
+            <div class="row" style="gap:12px;margin-bottom:12px">
+              <label class="field" style="flex:1">
+                <span>Username</span>
+                <input type="text" id="smtpUser" name="user" placeholder="user@example.com">
+              </label>
+              <label class="field" style="flex:1">
+                <span>Password</span>
+                <input type="password" id="smtpPass" name="pass" placeholder="••••••••">
+              </label>
+            </div>
+            <div class="row" style="gap:12px;margin-bottom:16px">
+              <label class="field" style="flex:2">
+                <span>From Address</span>
+                <input type="text" id="smtpFrom" name="from" placeholder="Typst &lt;noreply@example.com&gt;">
+              </label>
+              <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:14px">
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+                  <input type="checkbox" id="smtpSecure" name="secure">
+                  <span>SSL / Port 465</span>
+                </label>
+              </div>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center">
+              <button type="submit" class="primary small" id="btnSaveSmtp">Save SMTP Settings</button>
+              <span id="smtpSavedNotice" class="muted" style="font-size:12px"></span>
+            </div>
+          </form>
+        </div>
+
+        <!-- SEND TEST EMAIL CARD -->
+        <div style="flex:1;min-width:280px;background:var(--layer-2);padding:20px;border-radius:10px;border:1px solid var(--border-secondary)">
+          <h3 style="margin:0 0 12px;font-size:15px">Send Test Email</h3>
+          <p class="muted" style="font-size:12px;margin:0 0 16px">
+            Verify deliverability by dispatching a test email through your configured transport.
+          </p>
+          <form id="formSendTestEmail">
+            <label class="field" style="margin-bottom:16px">
+              <span>Recipient Email</span>
+              <input type="email" id="testEmailTo" placeholder="your-email@example.com" required>
+            </label>
+            <button type="submit" class="small" id="btnSendTestEmail">Send Test Email</button>
+            <div id="testEmailResult" style="margin-top:12px;font-size:12px;padding:8px;border-radius:6px;word-break:break-all" hidden></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- OUTBOX TABLE -->
+      <div class="toolbar">
+        <span class="muted"><strong>Outgoing Mail Log (Outbox)</strong> — all dispatched verification &amp; notification emails (capped at 500 entries)</span>
+        <span class="grow"></span>
+        <button class="small danger" id="btnClearMailLogs" style="margin-right:6px">Clear Logs</button>
+        <button class="small" id="reloadMailLogs">Reload Outbox</button>
+      </div>
+      <div class="spreadsheet-wrap">
+        <table class="spreadsheet">
+          <colgroup>
+            <col style="width:20%">
+            <col style="width:24%">
+            <col style="width:12%">
+            <col style="width:14%">
+            <col style="width:14%">
+            <col style="width:16%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Recipient</th>
+              <th>Subject</th>
+              <th>Transport</th>
+              <th>Status</th>
+              <th>Sent Time</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="mailRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. AUDIT PANEL -->
+    <section class="panel" data-panel="audit" hidden>
+      <div class="toolbar">
+        <span class="muted">Audit log of authentication and administrative actions (last 100 entries)</span>
+        <span class="grow"></span>
+        <button class="small" id="reloadAudit">Reload</button>
+      </div>
+      <div class="spreadsheet-wrap">
+        <table class="spreadsheet">
+          <colgroup>
+            <col style="width:18%">
+            <col style="width:18%">
+            <col style="width:18%">
+            <col style="width:14%">
+            <col style="width:32%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Actor ID</th>
+              <th>Action</th>
+              <th>IP Address</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="auditRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. SYSTEM & OPS PANEL -->
+    <section class="panel" data-panel="system" hidden>
+      <div class="system-grid">
+        <div class="system-card">
+          <h3>Instance &amp; Database Health</h3>
+          <table class="key-value-table">
+            <tbody id="systemInfo"></tbody>
+          </table>
+          <div style="margin-top:20px;padding:16px;background:var(--layer-2);border-radius:8px">
+            <h4 style="margin:0 0 6px;font-size:13px;font-weight:600">Database Maintenance</h4>
+            <p class="muted" style="font-size:12px;margin-bottom:12px;line-height:1.5">Purge expired and idle sessions, enforce the per-account limit, clean stale login attempts, checkpoint WAL and run VACUUM.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="small" id="btnPruneSessions">Prune Sessions</button>
+              <button class="small" id="btnVacuum">Run Vacuum &amp; Clean</button>
+            </div>
+            <p class="muted" style="font-size:12px;margin:10px 0 0" id="sessionPolicy"></p>
+          </div>
+        </div>
+
+        <div class="system-card">
+          <h3>OAuth Providers</h3>
+          <table class="key-value-table">
+            <thead>
+              <tr>
+                <th style="width:40%">Provider</th>
+                <th style="width:35%">Status</th>
+                <th style="width:25%;text-align:right">Connected</th>
+              </tr>
+            </thead>
+            <tbody id="providerRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. QUOTAS & SUBSCRIPTION TIERS PANEL -->
+    <section class="panel" data-panel="quotas" hidden>
+      <div class="toolbar">
+        <div>
+          <h2 style="margin:0;font-size:16px;font-weight:600">Resource Quotas &amp; Subscription Tiers</h2>
+          <div class="muted" style="font-size:12px;margin-top:2px">Single-instance VM infrastructure protection. Enforce limits on storage, files, concurrent editors, and API rate to prevent host paralysis.</div>
+        </div>
+        <span class="grow"></span>
+        <button class="small primary" id="btnOpenCreateTierModal">+ New Tier</button>
+        <button class="small" id="reloadTiers">Reload Tiers</button>
+      </div>
+
+      <div class="spreadsheet-wrap">
+        <table class="spreadsheet">
+          <colgroup>
+            <col style="width:20%">
+            <col style="width:12%">
+            <col style="width:12%">
+            <col style="width:12%">
+            <col style="width:14%">
+            <col style="width:10%">
+            <col style="width:10%">
+            <col style="width:10%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Subscription Tier</th>
+              <th class="num-cell">Total Storage</th>
+              <th class="num-cell">Max File</th>
+              <th class="num-cell">Active Projects</th>
+              <th>Version History</th>
+              <th class="num-cell">Editors/Doc</th>
+              <th class="num-cell">Rate Limit</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tierRows"><tr><td colspan="8" class="muted" style="text-align:center;padding:24px">Loading tiers…</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:20px;padding:16px;background:var(--layer-2);border-radius:8px">
+        <h3 style="margin-top:0;font-size:14px;font-weight:600">Single OCI Instance Architecture &amp; Organization Policy</h3>
+        <ul style="margin:0;padding-left:18px;font-size:12.5px;color:var(--text-secondary);line-height:1.6">
+          <li><strong>Zero Paid Tiers:</strong> Organization-managed workspace — no payment gateways. Administrators assign tiers directly.</li>
+          <li><strong>Unlimited Version History:</strong> Fixed at unlimited (<code class="mono">-1</code>) across all tiers for organization-wide audit and recovery.</li>
+          <li><strong>Single-VM Protection:</strong> Fast-fail upload stream checks, in-memory sliding-window token rate limits, and WebSocket concurrency caps protect memory and event loop from exhaustion.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 10. INTEGRATIONS & OAUTH PANEL -->
+    <section class="panel" data-panel="integrations" hidden>
+      <div class="toolbar" style="margin-bottom:20px">
+        <div>
+          <h2 style="margin:0;font-size:16px;font-weight:600">External Integrations &amp; OAuth Credentials</h2>
+          <div class="muted" style="font-size:12px;margin-top:2px">Configure official OAuth applications for GitHub, GitLab, Zotero, and Mendeley, and monitor connected user accounts.</div>
+        </div>
+      </div>
+
+      <!-- OAuth Configuration Cards Grid -->
+      <form id="formOAuthConfig" style="margin-bottom:28px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:20px;margin-bottom:16px">
+          <!-- GitHub Card -->
+          <div style="background:var(--layer-2);padding:18px;border-radius:10px;border:1px solid var(--border-secondary)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg>
+                <span>GitHub OAuth App</span>
+              </div>
+              <span id="badgeGhStatus" class="badge">Unconfigured</span>
+            </div>
+            <label class="field" style="margin-bottom:8px">
+              <span>Client ID</span>
+              <input type="text" id="ghClientId" placeholder="e.g. Ov23li...">
+            </label>
+            <label class="field">
+              <span>Client Secret</span>
+              <input type="password" id="ghClientSecret" placeholder="••••••••">
+            </label>
+            <div class="muted" style="font-size:11.5px;margin-top:6px">Callback: <code class="mono" id="ghCallbackUri">/oauth/callback</code></div>
+            <div id="msgGhStatus" style="display:none;margin-top:10px;font-size:12px;padding:6px 10px;border-radius:6px"></div>
+          </div>
+
+          <!-- GitLab Card -->
+          <div style="background:var(--layer-2);padding:18px;border-radius:10px;border:1px solid var(--border-secondary)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#fc6d26"><path d="m23.6 9.6-1.2-3.7a1 1 0 0 0-1.8-.1l-1.9 5.8H5.3L3.4 5.8a1 1 0 0 0-1.8.1L.4 9.6a1 1 0 0 0 .3 1.1l11 8.2a1 1 0 0 0 1.2 0l11-8.2a1 1 0 0 0 .3-1.1z"/></svg>
+                <span>GitLab OAuth App</span>
+              </div>
+              <span id="badgeGlStatus" class="badge">Unconfigured</span>
+            </div>
+            <label class="field" style="margin-bottom:8px">
+              <span>Instance URL</span>
+              <input type="url" id="glHost" value="https://gitlab.com">
+            </label>
+            <label class="field" style="margin-bottom:8px">
+              <span>Application ID</span>
+              <input type="text" id="glClientId" placeholder="e.g. 5d13...">
+            </label>
+            <label class="field">
+              <span>Secret</span>
+              <input type="password" id="glClientSecret" placeholder="••••••••">
+            </label>
+            <div id="msgGlStatus" style="display:none;margin-top:10px;font-size:12px;padding:6px 10px;border-radius:6px"></div>
+          </div>
+
+          <!-- Zotero Card -->
+          <div style="background:var(--layer-2);padding:18px;border-radius:10px;border:1px solid var(--border-secondary)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px">
+                <svg width="20" height="20" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#cc292b"/><path d="M6 6h12v3l-7 9h7v3H6v-3l7-9H6V6z" fill="#fff"/></svg>
+                <span>Zotero App</span>
+              </div>
+              <span id="badgeZoteroStatus" class="badge">Unconfigured</span>
+            </div>
+            <label class="field" style="margin-bottom:8px">
+              <span>Client Key</span>
+              <input type="text" id="zoteroClientId" placeholder="Client key">
+            </label>
+            <label class="field">
+              <span>Client Secret</span>
+              <input type="password" id="zoteroClientSecret" placeholder="••••••••">
+            </label>
+            <div class="muted" style="font-size:11.5px;margin-top:6px">Note: Users can also connect with direct Zotero API Keys without OAuth.</div>
+            <div id="msgZoteroStatus" style="display:none;margin-top:10px;font-size:12px;padding:6px 10px;border-radius:6px"></div>
+          </div>
+
+          <!-- Mendeley Card -->
+          <div style="background:var(--layer-2);padding:18px;border-radius:10px;border:1px solid var(--border-secondary)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px">
+                <svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#990000"/><path d="M12 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm-6 13a6 6 0 0 1 12 0H6z" fill="#fff"/></svg>
+                <span>Mendeley App</span>
+              </div>
+              <span id="badgeMendeleyStatus" class="badge">Unconfigured</span>
+            </div>
+            <label class="field" style="margin-bottom:8px">
+              <span>Client ID</span>
+              <input type="text" id="mendeleyClientId" placeholder="e.g. 1234">
+            </label>
+            <label class="field">
+              <span>Client Secret</span>
+              <input type="password" id="mendeleyClientSecret" placeholder="••••••••">
+            </label>
+            <div class="muted" style="font-size:11.5px;margin-top:6px">Note: Users can also supply access tokens directly from the connection dialog.</div>
+            <div id="msgMendeleyStatus" style="display:none;margin-top:10px;font-size:12px;padding:6px 10px;border-radius:6px"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px">
+          <button type="submit" class="primary small" id="btnSaveOAuth">Save OAuth App Credentials</button>
+          <span id="oauthSavedNotice" class="muted" style="font-size:12px"></span>
+        </div>
+      </form>
+
+      <!-- Active User Connections Section -->
+      <div style="margin-top:32px">
+        <h3 style="margin:0 0 12px;font-size:15px;font-weight:600">Active User Connections Across Instance</h3>
+        <div class="spreadsheet-wrap">
+          <table class="spreadsheet" style="width:100%">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Primary Email</th>
+                <th>Provider</th>
+                <th>Provider Username / ID</th>
+                <th>Connected Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="connectionsRows">
+              <tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Loading connections…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: CREATE USER -->
+<div class="modal-backdrop" id="modalCreateUser" hidden>
+  <div class="modal-dialog">
+    <button class="modal-close" data-close>&times;</button>
+    <h2>Create New User</h2>
+    <p class="muted" style="margin-bottom:16px">Create an account directly with a primary email and initial password.</p>
+    <form id="formCreateUser">
+      <label class="field">
+        <span>Full Name</span>
+        <input type="text" name="name" placeholder="Alice Smith" required>
+      </label>
+      <label class="field">
+        <span>Email Address</span>
+        <input type="email" name="email" placeholder="alice@example.com" required>
+      </label>
+      <label class="field">
+        <span>Password (min 8 characters)</span>
+        <input type="password" name="password" minlength="8" required>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-bottom:20px;cursor:pointer;font-size:13px">
+        <input type="checkbox" name="is_admin" value="1">
+        <span>Grant Administrator rights</span>
+      </label>
+      <div class="row end">
+        <button type="button" class="small" data-close>Cancel</button>
+        <button type="submit" class="primary small">Create Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: EDIT USER -->
+<div class="modal-backdrop" id="modalEditUser" hidden>
+  <div class="modal-dialog">
+    <button class="modal-close" data-close>&times;</button>
+    <h2>Manage Account: <span id="editUserName"></span></h2>
+    <p class="muted mono" id="editUserId" style="font-size:11px;margin-bottom:16px"></p>
+
+    <div class="avatar-preview-wrap">
+      <div id="editAvatarContainer"></div>
+      <div>
+        <div style="font-weight:600;margin-bottom:4px">Profile Avatar</div>
+        <div class="row" style="gap:8px">
+          <input type="file" id="avatarFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none">
+          <button type="button" class="small" id="btnChooseAvatar">Upload Photo</button>
+          <button type="button" class="small danger" id="btnDeleteAvatar">Remove</button>
+        </div>
+      </div>
+    </div>
+
+    <form id="formEditUser">
+      <label class="field">
+        <span>Full Name</span>
+        <input type="text" id="editNameInput" required>
+      </label>
+
+      <div style="display:flex;gap:12px;margin:16px 0">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+          <input type="checkbox" id="editIsAdmin">
+          <span>Administrator</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+          <input type="checkbox" id="editDisabled">
+          <span>Account Disabled</span>
+        </label>
+      </div>
+      <div class="row end" style="margin-bottom:16px">
+        <button type="submit" class="small primary">Save Profile Changes</button>
+      </div>
+    </form>
+
+    <hr>
+    <h3>Email Addresses</h3>
+    <p class="muted" style="font-size:12px;margin-bottom:10px">Manage emails, primary address, and verify addresses.</p>
+    <div id="editEmailList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
+
+    <form id="formAddEmail" style="display:flex;gap:8px;align-items:center;background:var(--layer-2);padding:10px;border-radius:8px;margin-bottom:18px">
+      <input type="email" id="newEmailAddressInput" placeholder="Add another email address…" style="flex:1" required>
+      <label style="display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;cursor:pointer">
+        <input type="checkbox" id="newEmailVerifiedInput" checked>
+        <span>Verified</span>
+      </label>
+      <button type="submit" class="small primary">+ Add Email</button>
+    </form>
+
+    <hr>
+    <h3>Change Password</h3>
+    <div style="background:var(--layer-2);padding:12px;border-radius:8px;margin-bottom:18px">
+      <div class="muted" style="font-size:12px;margin-bottom:8px">Set a new password directly for this account (min 8 characters).</div>
+      <div style="display:flex;gap:8px">
+        <input type="password" id="inputNewPasswordDirect" placeholder="Enter new password…" style="flex:1">
+        <button type="button" class="small primary" id="btnApplyPasswordDirect">Update Password</button>
+      </div>
+    </div>
+
+    <hr>
+    <h3>Subscription Tier &amp; Resource Quotas</h3>
+    <p class="muted" style="font-size:12px;margin-bottom:10px">Assign tier or configure custom overrides for this account on our single-VM infrastructure.</p>
+    <form id="formUserQuota" style="background:var(--layer-2);padding:14px;border-radius:8px;margin-bottom:18px">
+      <label class="field" style="margin-bottom:12px">
+        <span>Subscription Tier</span>
+        <select id="editUserTierSelect" style="width:100%"></select>
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <label class="field">
+          <span>Total Storage (MB) <small class="muted">(empty=tier default)</small></span>
+          <input type="number" id="editUserCustomStorage" min="50" step="50" placeholder="Default">
+        </label>
+        <label class="field">
+          <span>Max File Size (MB) <small class="muted">(empty=tier default)</small></span>
+          <input type="number" id="editUserCustomMaxFile" min="1" step="1" placeholder="Default">
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <label class="field">
+          <span>Active Projects <small class="muted">(-1 = unlimited)</small></span>
+          <input type="number" id="editUserCustomProjects" min="-1" step="1" placeholder="Default">
+        </label>
+        <label class="field">
+          <span>Concurrent Editors <small class="muted">(per doc)</small></span>
+          <input type="number" id="editUserCustomEditors" min="1" max="100" placeholder="Default">
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <label class="field">
+          <span>API Rate Limit <small class="muted">(req/min)</small></span>
+          <input type="number" id="editUserCustomRateLimit" min="10" step="10" placeholder="Default">
+        </label>
+        <label class="field">
+          <span>Version History Retention</span>
+          <input type="text" value="Unlimited (Organization policy)" disabled style="opacity:0.75;cursor:not-allowed">
+        </label>
+      </div>
+      <div class="row end">
+        <button type="submit" class="small primary">Save Quotas</button>
+      </div>
+    </form>
+
+    <hr>
+    <h3>Security Actions</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+      <div class="row" id="rowClearMfa">
+        <div class="grow">
+          <strong>Two-Factor Authentication</strong>
+          <div class="muted" style="font-size:12px" id="editMfaStatus">Enabled</div>
+        </div>
+        <button class="small danger" id="btnClearMfa">Clear MFA</button>
+      </div>
+
+      <div class="row">
+        <div class="grow">
+          <strong>Revoke All Sessions</strong>
+          <div class="muted" style="font-size:12px">Force sign out on all devices.</div>
+        </div>
+        <button class="small danger" id="btnRevokeAllSessions">Revoke Sessions</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDIT TIER DEFAULTS -->
+<div class="modal-backdrop" id="modalEditTier" hidden>
+  <div class="modal-dialog">
+    <button class="modal-close" data-close>&times;</button>
+    <h2>Edit Tier Defaults: <span id="editTierTitle"></span></h2>
+    <p class="muted" style="margin-bottom:16px">Adjust default resource limits for all users assigned to this tier on our single OCI instance.</p>
+    <form id="formEditTier">
+      <input type="hidden" id="editTierId">
+      <label class="field" style="margin-bottom:12px">
+        <span>Tier Name</span>
+        <input type="text" id="editTierName" required>
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <label class="field">
+          <span>Total Storage (MB)</span>
+          <input type="number" id="editTierStorage" min="100" required>
+        </label>
+        <label class="field">
+          <span>Max Single File Size (MB)</span>
+          <input type="number" id="editTierMaxFile" min="1" required>
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <label class="field">
+          <span>Max Active Projects (-1 for unlimited)</span>
+          <input type="number" id="editTierMaxProjects" min="-1" required>
+        </label>
+        <label class="field">
+          <span>Concurrent Editors (per doc)</span>
+          <input type="number" id="editTierMaxEditors" min="1" required>
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <label class="field">
+          <span>API &amp; Automation Rate Limit (req/min)</span>
+          <input type="number" id="editTierRateLimit" min="10" required>
+        </label>
+        <label class="field">
+          <span>Version History Retention</span>
+          <input type="text" value="Unlimited (Organization policy)" disabled style="opacity:0.75;cursor:not-allowed">
+        </label>
+      </div>
+      <div class="row end">
+        <button type="button" class="small" data-close>Cancel</button>
+        <button type="submit" class="small primary">Save Tier Defaults</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: CREATE TIER -->
+<div class="modal-backdrop" id="modalCreateTier" hidden>
+  <div class="modal-dialog">
+    <button class="modal-close" data-close>&times;</button>
+    <h2>Create New Subscription Tier</h2>
+    <p class="muted" style="margin-bottom:16px">Define a new internal administrative tier with custom resource quotas.</p>
+    <form id="formCreateTier">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <label class="field">
+          <span>Tier Identifier (ID)</span>
+          <input type="text" id="createTierId" placeholder="e.g. contractor, vip" required pattern="[a-zA-Z0-9_-]+">
+        </label>
+        <label class="field">
+          <span>Display Name</span>
+          <input type="text" id="createTierName" placeholder="e.g. Contractor Tier" required>
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <label class="field">
+          <span>Total Storage (MB)</span>
+          <input type="number" id="createTierStorage" min="100" value="2048" required>
+        </label>
+        <label class="field">
+          <span>Max Single File Size (MB)</span>
+          <input type="number" id="createTierMaxFile" min="1" value="50" required>
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+        <label class="field">
+          <span>Max Active Projects (-1 for unlimited)</span>
+          <input type="number" id="createTierMaxProjects" min="-1" value="30" required>
+        </label>
+        <label class="field">
+          <span>Concurrent Editors (per doc)</span>
+          <input type="number" id="createTierMaxEditors" min="1" value="10" required>
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <label class="field">
+          <span>API &amp; Automation Rate Limit (req/min)</span>
+          <input type="number" id="createTierRateLimit" min="10" value="180" required>
+        </label>
+        <label class="field">
+          <span>Version History Retention</span>
+          <input type="text" value="Unlimited (Organization policy)" disabled style="opacity:0.75;cursor:not-allowed">
+        </label>
+      </div>
+      <div class="row end">
+        <button type="button" class="small" data-close>Cancel</button>
+        <button type="submit" class="small primary">Create Tier</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="modal-backdrop" id="modalSessions" hidden>
+  <div class="modal-dialog" style="max-width:680px">
+    <button class="modal-close" data-close>&times;</button>
+    <h2>Active Sessions: <span id="sessionUserName"></span></h2>
+    <p class="muted" style="margin-bottom:14px">Active browser and token sessions for this account.</p>
+    <div class="spreadsheet-wrap" style="max-height:300px;margin-bottom:16px">
+      <table class="spreadsheet">
+        <colgroup>
+          <col style="width:26%">
+          <col style="width:28%">
+          <col style="width:26%">
+          <col style="width:20%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>IP Address</th>
+            <th>Client / Device</th>
+            <th>Last Active</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="sessionListRows"></tbody>
+      </table>
+    </div>
+    <div class="row end">
+      <button class="small danger" id="btnSessionsRevokeAll">Revoke All</button>
+      <button class="small" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CREATE INVITATION -->
+<div class="modal-backdrop" id="modalCreateInvitation" hidden>
+  <div class="modal-dialog">
+    <button class="modal-close" data-close>&times;</button>
+    <h2>Invite Member by Email</h2>
+    <p class="muted" style="margin-bottom:16px">Send an email invitation to collaborate on a project or join a team workspace.</p>
+    <form id="formCreateInvitation">
+      <!-- 1. (Invitation Type, Target Destination) -->
+      <div class="row" style="gap:12px;margin-bottom:14px">
+        <label class="field grow">
+          <span>Invitation Type</span>
+          <select id="inviteTypeSelect">
+            <option value="project">Project Collaboration</option>
+            <option value="team">Team Workspace</option>
+          </select>
+        </label>
+        <label class="field grow">
+          <span>Target Destination</span>
+          <select id="inviteTargetSelect" required></select>
+        </label>
+      </div>
+
+      <!-- 2. Recipient Email -->
+      <label class="field" style="margin-bottom:14px">
+        <span>Recipient Email</span>
+        <input type="email" id="inviteEmailInput" placeholder="collaborator@example.com" required>
+      </label>
+
+      <!-- 3. Access Level -->
+      <label class="field">
+        <span>Access Level</span>
+        <select id="inviteRoleSelect">
+          <option value="canWrite">Editor (Can edit &amp; comment)</option>
+          <option value="canReview">Reviewer (Can review &amp; comment only)</option>
+          <option value="readOnly">Viewer (Read-only)</option>
+        </select>
+      </label>
+      <label class="field" style="margin-top:10px;display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="inviteSendEmail" checked style="width:auto;margin:0">
+        <span>Send invitation email using the configured mail transport</span>
+      </label>
+      <div class="row end" style="margin-top:20px">
+        <button type="button" class="small" data-close>Cancel</button>
+        <button type="submit" class="primary small">Send Invitation</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: MANAGE PROJECT SHARING -->
+<div class="modal-backdrop" id="modalManageSharing" hidden>
+  <div class="modal-dialog" style="max-width:560px">
+    <button class="modal-close" data-close>&times;</button>
+    <h2 id="sharingModalTitle">Project Collaborators</h2>
+    <p class="muted mono-cell" id="sharingModalSubtitle" style="font-size:12px;margin-bottom:16px"></p>
+
+    <div style="margin-bottom:18px">
+      <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-bottom:8px">Active Collaborators</div>
+      <div id="sharingMembersContainer" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div style="margin-bottom:18px">
+      <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-bottom:8px">Pending Invitations</div>
+      <div id="sharingInvitesContainer" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div class="row end" style="margin-top:20px">
+      <button type="button" class="small" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CREATE TEAM -->
+<div class="modal-backdrop" id="modalCreateTeam" hidden>
+  <div class="modal-dialog" style="max-width:440px">
+    <button class="modal-close" data-close>&times;</button>
+    <h2>Create Team Workspace</h2>
+    <p class="muted" style="margin-bottom:16px;font-size:12.5px">Teams maintain isolated memberships and shared projects. Team names must be unique server-wide.</p>
+    <form id="formCreateTeam">
+      <label>
+        Team Name *
+        <input type="text" id="createTeamName" placeholder="e.g. Research Lab" required>
+      </label>
+      <label>
+        Initial Team Administrator
+        <select id="createTeamOwner"></select>
+      </label>
+      <div class="row end" style="margin-top:20px">
+        <button type="button" class="small" data-close>Cancel</button>
+        <button type="submit" class="primary small">Create Team</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: MANAGE TEAM -->
+<div class="modal-backdrop" id="modalManageTeam" hidden>
+  <div class="modal-dialog" style="max-width:620px">
+    <button class="modal-close" data-close>&times;</button>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;padding-right:48px">
+      <h2 id="manageTeamTitle" style="margin:0">Manage Team</h2>
+      <button class="small" id="btnRenameTeam" style="padding:2px 8px;font-size:11.5px">Rename</button>
+    </div>
+    <p class="muted mono-cell" id="manageTeamSubtitle" style="font-size:11.5px;margin-bottom:16px"></p>
+
+    <!-- TEAM MEMBERS SECTION -->
+    <div style="margin-bottom:20px">
+      <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-bottom:8px">
+        Team Members (<span id="teamMemberCount">0</span>)
+      </div>
+      <div id="teamMembersList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;padding-right:2px"></div>
+      
+      <!-- ADD MEMBER FORM -->
+      <form id="formAddTeamMember" style="display:flex;align-items:center;gap:8px;margin-top:10px">
+        <select id="selectAddTeamUser" style="flex:1;padding:5px 8px;font-size:12px" required></select>
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;margin:0;cursor:pointer">
+          <input type="checkbox" id="addTeamUserAdmin" style="width:auto;margin:0"> Team Admin
+        </label>
+        <button type="submit" class="small primary" style="padding:4px 10px;font-size:12px">+ Add Member</button>
+      </form>
+    </div>
+
+    <!-- TEAM PROJECTS SECTION -->
+    <div style="margin-bottom:16px">
+      <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-bottom:8px">
+        Team Projects (<span id="teamProjectCount">0</span>)
+      </div>
+      <div id="teamProjectsList" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;padding-right:2px"></div>
+
+      <!-- ASSIGN PROJECT TO TEAM FORM -->
+      <form id="formAssignTeamProject" style="display:flex;align-items:center;gap:8px;margin-top:10px">
+        <select id="selectAssignTeamProject" style="flex:1;padding:5px 8px;font-size:12px" required></select>
+        <button type="submit" class="small primary" style="padding:4px 10px;font-size:12px">+ Assign Project</button>
+      </form>
+    </div>
+
+    <!-- TEAM QUOTAS & RESOURCE LIMITS SECTION -->
+    <div style="margin-bottom:20px;padding-top:14px;border-top:1px solid var(--border-subtle,#e5e7eb)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted)">
+          Team Storage &amp; Resource Policy
+        </div>
+        <span id="teamQuotaModeBadge" class="badge ok" style="font-size:10.5px">Organization Policy</span>
+      </div>
+
+      <form id="formTeamQuota" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label style="font-size:12px;margin:0">Quota Mode
+            <select id="selectTeamQuotaMode" style="width:100%;margin-top:3px;padding:5px 8px;font-size:12px">
+              <option value="policy">Organization Team Policy</option>
+              <option value="inherit">Inherit from Creator</option>
+            </select>
+          </label>
+          <label style="font-size:12px;margin:0" id="labelTeamTier">Base Tier
+            <select id="selectTeamTier" style="width:100%;margin-top:3px;padding:5px 8px;font-size:12px"></select>
+          </label>
+        </div>
+
+        <div id="teamCustomQuotaFields" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label style="font-size:12px;margin:0">Total Storage (MB)
+            <input type="number" id="inputTeamStorageMb" placeholder="Default from tier" style="width:100%;margin-top:3px;padding:4px 8px;font-size:12px">
+          </label>
+          <label style="font-size:12px;margin:0">Max Single File (MB)
+            <input type="number" id="inputTeamMaxFileMb" placeholder="Default from tier" style="width:100%;margin-top:3px;padding:4px 8px;font-size:12px">
+          </label>
+          <label style="font-size:12px;margin:0">Max Active Projects
+            <input type="number" id="inputTeamMaxProjects" placeholder="Default from tier" style="width:100%;margin-top:3px;padding:4px 8px;font-size:12px">
+          </label>
+          <label style="font-size:12px;margin:0">Concurrent Document Editors
+            <input type="number" id="inputTeamMaxEditors" placeholder="Default from tier" style="width:100%;margin-top:3px;padding:4px 8px;font-size:12px">
+          </label>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;margin-top:4px">
+          <button type="submit" class="small primary" style="padding:4px 12px;font-size:12px">Save Quota Settings</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="row between" style="margin-top:20px">
+      <button type="button" class="small danger" id="btnDeleteManageTeam">Delete Team</button>
+      <button type="button" class="small" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRM DELETE TEAM -->
+<div class="modal-backdrop" id="modalConfirmDeleteTeam" hidden>
+  <div class="modal-dialog _deleteModal_1y0es_1" style="max-width:480px;padding:24px 28px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h2 style="margin:0;font-size:18px;font-weight:700">Delete team</h2>
+      <button class="modal-close" data-close style="position:static;font-size:18px;line-height:1">&times;</button>
+    </div>
+    <form id="formConfirmDeleteTeam">
+      <div style="font-size:13.5px;color:var(--text-main);line-height:1.55;margin-bottom:18px">
+        <p style="margin:0 0 10px">This will <strong>permanently</strong> delete this team and its projects with all their files.</p>
+        <p style="margin:0 0 16px;color:#c0392b">All team members will lose access to this team once it is deleted.</p>
+        <p style="margin:0 0 8px"><strong><label for="inputConfirmDeleteTeamName">To confirm, type the name of the team (<span id="deleteTeamTargetName" style="user-select:all;color:#007aff"></span>):</label></strong></p>
+        <input type="text" id="inputConfirmDeleteTeamName" required placeholder=" " value="" autocomplete="off" style="width:100%;box-sizing:border-box;padding:8px 10px;font-size:13.5px">
+      </div>
+      <div class="row between" style="margin-top:20px">
+        <button type="button" class="small" data-close>Cancel</button>
+        <button disabled id="btnSubmitDeleteTeam" class="small danger" type="submit" style="font-weight:600;padding:6px 14px">Delete team</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: DELETE PRIMARY EMAIL CONFIRMATION -->
+<div class="modal-backdrop" id="modalDeletePrimaryEmail" hidden>
+  <div class="modal-dialog" style="max-width:440px;padding:24px 28px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h2 style="margin:0;font-size:18px;font-weight:700">Delete primary email</h2>
+      <button class="modal-close" data-close style="position:static;font-size:18px;line-height:1">&times;</button>
+    </div>
+    <form id="formDeletePrimaryEmail">
+      <div style="font-size:13.5px;color:var(--text-main);line-height:1.55;margin-bottom:18px">
+        <p style="margin:0 0 10px">
+          You are deleting <strong id="deletePrimaryTargetEmail" class="mono-cell"></strong>, which is currently the <strong>primary email</strong> for <strong id="deletePrimaryTargetUserName"></strong>.
+        </p>
+        <p style="margin:0 0 14px;color:var(--text-muted)">
+          An account must always have a primary email address. Please select which of the remaining email addresses will become the new primary:
+        </p>
+        <label class="field" style="margin-bottom:6px">
+          <span style="font-size:12px;font-weight:600;margin-bottom:4px;display:block">New Primary Email</span>
+          <select id="selectNewPrimaryEmail" required style="width:100%;box-sizing:border-box;padding:8px 10px;font-size:13.5px;border-radius:6px;border:1px solid var(--border-subtle)"></select>
+        </label>
+      </div>
+      <div class="row between" style="margin-top:20px">
+        <button type="button" class="small" data-close>Cancel</button>
+        <button id="btnSubmitDeletePrimaryEmail" class="small danger" type="submit" style="font-weight:600;padding:6px 14px">Set as Primary &amp; Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: TRANSFER PROJECT -->
+<div class="modal-backdrop" id="modalTransferProject" hidden>
+  <div class="modal-dialog" style="max-width:440px;padding:24px 28px">
+    <button class="modal-close" data-close>&times;</button>
+    <h2 style="margin:0 0 8px;font-size:18px;font-weight:700">Transfer Project</h2>
+    <p class="muted mono-cell" id="transferProjectSubtitle" style="font-size:11.5px;margin-bottom:16px"></p>
+    <form id="formTransferProject">
+      <label>Target Ownership Type
+        <select id="selectTransferTargetType" style="margin-top:4px;width:100%;padding:6px 8px;font-size:13px">
+          <option value="user">User</option>
+          <option value="team">Team</option>
+        </select>
+      </label>
+      <label style="margin-top:12px;display:block">Target Owner
+        <select id="selectTransferTarget" style="margin-top:4px;width:100%;padding:6px 8px;font-size:13px" required></select>
+      </label>
+      <div class="row end" style="margin-top:20px;gap:8px">
+        <button type="button" class="small" data-close>Cancel</button>
+        <button type="submit" class="primary small" id="btnSubmitTransferProject">Transfer Ownership</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="msg" class="msg error" hidden style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:520px;z-index:999"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+// Editor origin from the server-injected meta (never a hardcoded port).
+const APP_ORIGIN = document.querySelector('meta[name="app-origin"]')?.content || location.origin;
+
+function toast(text, kind = 'error') {
+  const el = $('#msg');
+  el.textContent = text;
+  el.className = 'msg ' + kind;
+  el.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.hidden = true; }, 4200);
+}
+
+async function api(path, options) {
+  const res = await fetch(path, { credentials: 'same-origin', ...options });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error?.message || `HTTP ${res.status}`);
+  return json;
+}
+
+const fmtDate = (ms) => ms ? new Date(ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtBytes = (bytes) => {
+  if (!bytes || bytes <= 0) return '0 B';
+  const k = 1024, dm = 1, sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+};
+
+function avatarHtml(u, size = 32) {
+  if (!u) return '';
+  const name = typeof u === 'string' ? u : (u.name || 'User');
+  const id = typeof u === 'object' ? u.id : null;
+  const avatar = typeof u === 'object' ? u.avatar : null;
+  const src = avatar || (id ? `/v1/avatar/${encodeURIComponent(id)}` : null);
+  if (src) {
+    return `<img src="${esc(src)}" class="avatar-circle" style="width:${size}px;height:${size}px;" alt="${esc(name)}" onerror="this.outerHTML=avatarInitials('${esc(name)}', ${size})">`;
+  }
+  return avatarInitials(name, size);
+}
+
+function avatarInitials(name, size = 32) {
+  const parts = String(name || '').trim().split(/\s+/);
+  const initials = (parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]) : (name || 'U').slice(0, 2)).toUpperCase();
+  const colors = ['#2b6cb0', '#2c7a7b', '#2f855a', '#6b46c1', '#b83280', '#c05621', '#4a5568'];
+  let hash = 0;
+  for (let i = 0; i < (name || '').length; i++) hash = (hash << 5) - hash + name.charCodeAt(i);
+  const bg = colors[Math.abs(hash) % colors.length];
+  return `<span class="avatar-circle" style="width:${size}px;height:${size}px;line-height:${size}px;background:${bg};color:var(--text-light);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:${Math.round(size * 0.4)}px;text-transform:uppercase;">${esc(initials)}</span>`;
+}
+
+// Tabs navigation with URL hash history
+const TAB_LABELS = {
+  users: 'Users',
+  projects: 'Projects',
+  teams: 'Teams',
+  invitations: 'Invitations',
+  packages: 'Packages',
+  mail: 'Outbox & Mail',
+  audit: 'Audit Log',
+  system: 'System & Ops',
+  quotas: 'Quotas & Tiers',
+  integrations: 'Integrations & OAuth',
+};
+
+function selectTab(tabId, updateUrl = true) {
+  if (!tabId || !TAB_LABELS[tabId]) tabId = 'users';
+  $$('.rail-btn[data-tab]').forEach((b) => {
+    const isSelected = b.dataset.tab === tabId;
+    b.setAttribute('aria-selected', String(isSelected));
+    b.classList.toggle('_selected_f0374_40', isSelected);
+  });
+  document.title = `${TAB_LABELS[tabId] || tabId} – Typst Admin`;
+  $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tabId; });
+  if (updateUrl && location.hash !== '#' + tabId) {
+    history.pushState(null, '', '#' + tabId);
+  }
+  if (tabId === 'quotas') loadTiers();
+  if (tabId === 'integrations') loadIntegrations();
+}
+
+$$('.rail-btn[data-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    selectTab(btn.dataset.tab, true);
+  });
+});
+
+window.addEventListener('popstate', () => {
+  const hash = location.hash.replace(/^#/, '');
+  if (hash) selectTab(hash, false);
+});
+window.addEventListener('hashchange', () => {
+  const hash = location.hash.replace(/^#/, '');
+  if (hash) selectTab(hash, false);
+});
+
+// Immediately activate target tab from location hash to prevent FOUC
+const _initialTab = (location.hash || '').replace(/^#/, '') || 'users';
+selectTab(_initialTab, false);
+
+// Theme Toggle
+$('#btnToggleTheme')?.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try {
+    const s = JSON.parse(localStorage.getItem('global-settings') || '{}');
+    s.theme = next;
+    localStorage.setItem('global-settings', JSON.stringify(s));
+  } catch {}
+  toast(`Theme switched to ${next}`, 'ok');
+});
+
+// Modal close handler
+$$('[data-close]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    $$('.modal-backdrop').forEach((m) => m.hidden = true);
+  });
+});
+
+// Current cached data
+let users = [];
+let projects = [];
+let teams = [];
+let invitations = [];
+let packages = [];
+let tiers = [];
+let currentUser = null;
+let activeTargetUser = null;
+
+// ==========================================
+// 1. KPI STRIP & OVERVIEW
+// ==========================================
+async function loadOverview() {
+  const data = await api('/api/admin/overview');
+  const { totals, recent_audit } = data;
+
+  $('#kpiBar').innerHTML = `
+    <span class="kpi-item"><b>${totals.users}</b> Users</span>
+    <span class="kpi-sep">·</span>
+    <span class="kpi-item"><span class="badge ok">${totals.admins} admins</span></span>
+    <span class="kpi-sep">·</span>
+    <span class="kpi-item"><b>${totals.sessions}</b> Active Sessions${
+      totals.sessions_stale ? ` <span class="badge warn">${totals.sessions_stale} stale</span>` : ''
+    }</span>
+    <span class="kpi-sep">·</span>
+    <span class="kpi-item"><b>${totals.packages}</b> Packages</span>
+    <span class="kpi-sep">·</span>
+    <span class="kpi-item"><span class="badge ${(totals.invitations_pending ?? totals.invitations ?? 0) > 0 ? 'warn' : 'ok'}"><b>${totals.invitations_pending ?? totals.invitations ?? 0}</b> Pending Invites</span>${totals.invitations_total !== undefined ? ` <span class="muted" style="font-size:11px">(${totals.invitations_total} total)</span>` : ''}</span>
+    <span class="kpi-sep">·</span>
+    <span class="kpi-item"><span class="badge ${totals.unverified_emails > 0 ? 'warn' : 'ok'}">${totals.unverified_emails} unverified</span></span>
+    <span class="kpi-sep">·</span>
+    <span class="kpi-item"><span class="badge ${totals.disabled > 0 ? 'danger' : 'ok'}">${totals.disabled} disabled</span></span>
+    <span class="kpi-sep">·</span>
+    <span class="kpi-item muted">Last Audit: ${recent_audit.length ? fmtDate(recent_audit[0].created) : '—'}</span>
+  `;
+
+  const conns = await api('/api/connections');
+  $('#systemInfo').innerHTML = `
+    <tr><th>Instance Origin</th><td class="mono-cell">${esc(location.origin)}</td></tr>
+    <tr><th>Auth API</th><td class="mono-cell">${esc(location.origin)}/api</td></tr>
+    <tr><th>Database Mode</th><td><span class="badge ok">SQLite WAL</span></td></tr>
+    <tr><th>Total Users</th><td class="num-cell" style="text-align:left">${totals.users}</td></tr>
+    <tr><th>Active Sessions</th><td class="num-cell" style="text-align:left">${totals.sessions ?? 0}${
+      totals.sessions_stale ? ` <span class="badge warn">${totals.sessions_stale} stale</span>` : ''
+    }</td></tr>
+    <tr><th>Personal Tokens</th><td class="num-cell" style="text-align:left">${totals.tokens}</td></tr>
+  `;
+  if (data.sessionPolicy) {
+    const p = data.sessionPolicy;
+    $('#sessionPolicy').textContent =
+      `Session policy: expires after ${p.ttlDays} day${p.ttlDays === 1 ? '' : 's'}, `
+      + (p.idleDays > 0 ? `revoked after ${p.idleDays} day${p.idleDays === 1 ? '' : 's'} unused, ` : '')
+      + `at most ${p.maxPerUser} per account.`;
+  }
+  $('#providerRows').innerHTML = conns.providers.map((p) => `<tr>
+    <td><strong>${esc(p.label)}</strong></td>
+    <td>${p.configured ? '<span class="badge ok">credentials</span>' : '<span class="badge warn">local consent</span>'}</td>
+    <td class="muted" style="text-align:right">${p.connected ? 'connected' : '—'}</td>
+  </tr>`).join('');
+}
+
+// ==========================================
+// 2. USERS
+// ==========================================
+function renderUsers() {
+  const q = $('#userSearch').value.trim().toLowerCase();
+  const filter = $('#userFilter').value;
+  const filtered = users.filter((u) => {
+    if (filter === 'admin' && !u.is_admin) return false;
+    if (filter === 'disabled' && !u.disabled) return false;
+    if (filter === 'active' && u.disabled) return false;
+    if (filter === 'mfa' && !u.mfa) return false;
+    if (!q) return true;
+    return u.name.toLowerCase().includes(q)
+      || u.id.toLowerCase().includes(q)
+      || u.emails.some((e) => e.address.toLowerCase().includes(q));
+  });
+
+  $('#userRows').innerHTML = filtered.map((u) => {
+    const primaryObj = u.emails.find((e) => e.primary) || u.emails[0];
+    const primaryEmail = primaryObj?.address || 'no email';
+    const isVerified = primaryObj ? primaryObj.verified : true;
+    const verifyBadge = isVerified
+      ? '<span class="badge ok" style="margin-left:6px;font-size:10px">verified</span>'
+      : `<span class="badge warn" style="margin-left:6px;font-size:10px">unverified</span> <button class="small" style="padding:1px 5px;font-size:10.5px;margin-left:4px" data-action="verify-email" data-user-id="${u.id}" data-email-id="${primaryObj?.id}">Verify</button>`;
+    const extraCount = u.emails.length > 1 ? `<span class="muted" style="font-size:11px;margin-left:4px">(+${u.emails.length - 1} more)</span>` : '';
+    const tierBadge = `<span class="badge ${u.tier_id === 'enterprise' ? 'brand' : u.tier_id === 'power' ? 'ok' : ''}" style="margin-left:4px">${esc(u.quotas?.tierName?.split(' ')[0] || u.tier_id || 'Standard')}</span>` + (u.quotas?.isCustom ? ' <span class="badge warn" style="font-size:10px" title="Custom limits active">custom</span>' : '');
+    const badges = [
+      u.is_admin ? '<span class="badge brand">admin</span>' : '',
+      tierBadge,
+      u.mfa ? '<span class="badge">mfa</span>' : '',
+      u.disabled ? '<span class="badge danger">disabled</span>' : '<span class="badge ok">active</span>',
+    ].filter(Boolean).join(' ');
+
+    return `<tr>
+      <td>
+        <div class="avatar-cell">
+          ${avatarHtml(u, 32)}
+          <div style="overflow:hidden">
+            <div style="font-weight:600;text-overflow:ellipsis;overflow:hidden">${esc(u.name)}</div>
+            <div class="muted mono-cell" style="font-size:11.5px;display:flex;align-items:center;flex-wrap:wrap;gap:2px">
+              <span>&lt;${esc(primaryEmail)}&gt;</span>
+              ${verifyBadge}
+              ${extraCount}
+            </div>
+          </div>
+        </div>
+      </td>
+      <td>${badges}</td>
+      <td class="num-cell">
+        <strong>${u.sessions}</strong>
+        <button class="small" style="padding:2px 6px;margin-left:6px" data-action="sessions" data-id="${u.id}">View</button>
+      </td>
+      <td class="num-cell">${u.packages}</td>
+      <td class="mono-cell muted">${fmtDate(u.created)}</td>
+      <td class="actions">
+        <button class="small" data-action="edit" data-id="${u.id}">Manage</button>
+        <button class="small" data-action="invite" data-email="${esc(primaryEmail)}">Invite</button>
+        <button class="small danger" data-action="delete" data-id="${u.id}" data-name="${esc(u.name)}">Delete</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">No accounts match criteria.</td></tr>';
+}
+
+async function loadUsers() {
+  const data = await api('/api/admin/users');
+  users = data.users;
+  renderUsers();
+}
+
+$('#userSearch').addEventListener('input', renderUsers);
+$('#userFilter').addEventListener('change', renderUsers);
+$('#reloadUsers').addEventListener('click', loadUsers);
+
+// User table button clicks
+$('#userRows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const { action, id, name, userId, emailId, email } = btn.dataset;
+
+  if (action === 'verify-email') {
+    try {
+      await api(`/api/admin/users/${userId}/emails/${emailId}/verify`, { method: 'POST' });
+      toast('Email verified.', 'ok');
+      await Promise.all([loadUsers(), loadOverview()]);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  if (action === 'invite') {
+    $('#formCreateInvitation').reset();
+    if (!projects || !projects.length) await loadProjects();
+    if (!teams || !teams.length) await loadTeams();
+    populateInviteTargets();
+    $('#inviteEmailInput').value = email;
+    $('#modalCreateInvitation').hidden = false;
+    return;
+  }
+
+  const target = users.find((u) => u.id === id);
+  if (!target) return;
+
+  if (action === 'delete') {
+    if (!confirm(`Permanently delete account "${name}" and all related data (owned projects, project sharing, invitations, files)?`)) return;
+    try {
+      await api(`/api/admin/users/${id}`, { method: 'DELETE' });
+      toast('Account and all related data deleted.', 'ok');
+      await Promise.all([loadUsers(), loadOverview(), loadProjects(), loadInvitations()]);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  if (action === 'sessions') {
+    openSessionsModal(target);
+    return;
+  }
+
+  if (action === 'edit') {
+    openEditUserModal(target);
+    return;
+  }
+});
+
+// Create User Modal
+$('#btnCreateUser').addEventListener('click', () => {
+  $('#formCreateUser').reset();
+  $('#modalCreateUser').hidden = false;
+});
+
+$('#formCreateUser').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const body = {
+    name: form.name.value.trim(),
+    email: form.email.value.trim(),
+    password: form.password.value,
+    is_admin: form.is_admin.checked,
+  };
+  try {
+    await api('/api/admin/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    toast('Account created successfully.', 'ok');
+    $('#modalCreateUser').hidden = true;
+    await Promise.all([loadUsers(), loadOverview()]);
+  } catch (err) { toast(err.message); }
+});
+
+// Edit User Modal
+function openEditUserModal(u) {
+  activeTargetUser = u;
+  $('#editUserName').textContent = u.name;
+  $('#editUserId').textContent = `User ID: ${u.id}`;
+  $('#editNameInput').value = u.name;
+  const pwdInput = $('#inputNewPasswordDirect');
+  if (pwdInput) pwdInput.value = '';
+  $('#editIsAdmin').checked = u.is_admin;
+  $('#editDisabled').checked = u.disabled;
+  $('#rowClearMfa').hidden = !u.mfa;
+  $('#editMfaStatus').textContent = u.mfa ? 'MFA is active' : 'None';
+  updateEditAvatarPreview();
+  renderUserEmails(u);
+
+  // Populate subscription tier select
+  const tierSelect = $('#editUserTierSelect');
+  if (tierSelect) {
+    tierSelect.innerHTML = (tiers || []).map((t) =>
+      `<option value="${t.id}">${esc(t.name)} (${t.total_storage_mb >= 1024 ? Math.round(t.total_storage_mb / 1024) + ' GB' : t.total_storage_mb + ' MB'}, ${t.rate_limit_rpm} rpm)</option>`
+    ).join('') || `<option value="standard">Standard Employee</option>`;
+    tierSelect.value = u.tier_id || 'standard';
+  }
+  $('#editUserCustomStorage').value = u.custom_storage_mb ?? '';
+  $('#editUserCustomMaxFile').value = u.custom_max_file_mb ?? '';
+  $('#editUserCustomProjects').value = u.custom_max_projects ?? '';
+  $('#editUserCustomEditors').value = u.custom_max_editors ?? '';
+  $('#editUserCustomRateLimit').value = u.custom_rate_limit ?? '';
+
+  $('#modalEditUser').hidden = false;
+}
+
+function updateEditAvatarPreview() {
+  if (!activeTargetUser) return;
+  $('#editAvatarContainer').innerHTML = avatarHtml(activeTargetUser, 56);
+}
+
+function renderUserEmails(u) {
+  if (!u || !u.emails) return;
+  const count = u.emails.length;
+  const sortedEmails = [...u.emails].sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
+  $('#editEmailList').innerHTML = sortedEmails.map((e) => {
+    const isPrimary = Boolean(e.primary);
+    const isVerified = Boolean(e.verified);
+    let delBtnHtml = '';
+    if (count <= 1) {
+      delBtnHtml = `<button type="button" class="small" disabled style="padding:2px 7px;opacity:0.35;cursor:not-allowed" title="Cannot delete user's only email address">&times;</button>`;
+    } else {
+      delBtnHtml = `<button type="button" class="small danger" style="padding:2px 7px" data-email-action="delete" data-email-id="${e.id}" data-is-primary="${isPrimary ? '1' : '0'}" data-address="${esc(e.address)}" title="${isPrimary ? 'Delete primary email (choose replacement primary)' : 'Remove email'}">&times;</button>`;
+    }
+    return `
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--layer-2);border-radius:6px;font-size:13px">
+        <span class="mono-cell" style="font-weight:600;flex:1">&lt;${esc(e.address)}&gt;</span>
+        ${isPrimary ? '<span class="badge brand">Primary</span>' : `<button type="button" class="small" style="padding:2px 7px" data-email-action="primary" data-email-id="${e.id}">Make Primary</button>`}
+        ${isVerified ? '<span class="badge ok">Verified</span>' : `
+          <button type="button" class="small" style="padding:2px 7px" data-email-action="verify" data-email-id="${e.id}">Verify</button>
+          <button type="button" class="small" style="padding:2px 7px" data-email-action="resend" data-email-id="${e.id}">Resend Link</button>
+        `}
+        ${delBtnHtml}
+      </div>
+    `;
+  }).join('') || '<div class="muted">No emails registered.</div>';
+
+  if (count <= 1) {
+    $('#editEmailList').innerHTML += `
+      <div class="muted" style="font-size:11.5px;margin-top:2px;color:var(--text-muted)">
+        Only 1 email address is registered. To delete this email, add another email address first and set it as primary.
+      </div>`;
+  }
+}
+
+$('#btnChooseAvatar').addEventListener('click', () => {
+  $('#avatarFileInput').click();
+});
+
+$('#avatarFileInput').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file || !activeTargetUser) return;
+  if (file.size > 3 * 1024 * 1024) return toast('Avatar image must be under 3 MB.');
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const res = await api(`/api/admin/users/${activeTargetUser.id}/avatar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl: reader.result }),
+      });
+      activeTargetUser.avatar = res.avatar;
+      updateEditAvatarPreview();
+      toast('Avatar updated successfully.', 'ok');
+      await Promise.all([loadUsers(), loadProjects()]);
+      if (currentUser && currentUser.id === activeTargetUser.id) {
+        currentUser.avatar = res.avatar;
+        updateTopbarWho();
+      }
+    } catch (err) { toast(err.message); }
+  };
+  reader.readAsDataURL(file);
+});
+
+$('#btnDeleteAvatar').addEventListener('click', async () => {
+  if (!activeTargetUser) return;
+  if (!confirm(`Remove avatar for ${activeTargetUser.name}?`)) return;
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}/avatar`, { method: 'DELETE' });
+    activeTargetUser.avatar = null;
+    updateEditAvatarPreview();
+    toast('Avatar removed.', 'ok');
+    await Promise.all([loadUsers(), loadProjects()]);
+    if (currentUser && currentUser.id === activeTargetUser.id) {
+      currentUser.avatar = null;
+      updateTopbarWho();
+    }
+  } catch (err) { toast(err.message); }
+});
+
+$('#formEditUser').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeTargetUser) return;
+  const body = {
+    name: $('#editNameInput').value.trim(),
+    is_admin: $('#editIsAdmin').checked,
+    disabled: $('#editDisabled').checked,
+  };
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    toast('User profile saved.', 'ok');
+    $('#modalEditUser').hidden = true;
+    await Promise.all([loadUsers(), loadOverview(), loadProjects()]);
+    if (currentUser && currentUser.id === activeTargetUser.id) {
+      currentUser.name = body.name;
+      updateTopbarWho();
+    }
+  } catch (err) { toast(err.message); }
+});
+
+$('#formUserQuota')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeTargetUser) return;
+  const body = {
+    tier_id: $('#editUserTierSelect').value,
+    custom_storage_mb: $('#editUserCustomStorage').value !== '' ? Number($('#editUserCustomStorage').value) : null,
+    custom_max_file_mb: $('#editUserCustomMaxFile').value !== '' ? Number($('#editUserCustomMaxFile').value) : null,
+    custom_max_projects: $('#editUserCustomProjects').value !== '' ? Number($('#editUserCustomProjects').value) : null,
+    custom_max_editors: $('#editUserCustomEditors').value !== '' ? Number($('#editUserCustomEditors').value) : null,
+    custom_rate_limit: $('#editUserCustomRateLimit').value !== '' ? Number($('#editUserCustomRateLimit').value) : null,
+  };
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}/quota`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    toast('Subscription tier and resource quotas updated successfully.', 'ok');
+    await loadUsers();
+    activeTargetUser = users.find((x) => x.id === activeTargetUser.id) || activeTargetUser;
+  } catch (err) { toast(err.message); }
+});
+
+// Add Email inside Edit Modal
+$('#formAddEmail').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeTargetUser) return;
+  const address = $('#newEmailAddressInput').value.trim();
+  const verified = $('#newEmailVerifiedInput').checked;
+  if (!address) return;
+  try {
+    const res = await api(`/api/admin/users/${activeTargetUser.id}/emails`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address, verified }),
+    });
+    toast('Email added successfully.', 'ok');
+    $('#newEmailAddressInput').value = '';
+    activeTargetUser.emails = activeTargetUser.emails || [];
+    activeTargetUser.emails.push(res.email);
+    renderUserEmails(activeTargetUser);
+    await Promise.all([loadUsers(), loadOverview()]);
+  } catch (err) { toast(err.message); }
+});
+
+// Email Actions in Edit Modal (Verify, Make Primary, Resend, Delete)
+$('#editEmailList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-email-action]');
+  if (!btn || !activeTargetUser) return;
+  const { emailAction, emailId } = btn.dataset;
+
+  if (emailAction === 'verify') {
+    try {
+      await api(`/api/admin/users/${activeTargetUser.id}/emails/${emailId}/verify`, { method: 'POST' });
+      toast('Email marked as verified.', 'ok');
+      const targetEmail = activeTargetUser.emails.find((x) => x.id === emailId);
+      if (targetEmail) targetEmail.verified = true;
+      renderUserEmails(activeTargetUser);
+      await Promise.all([loadUsers(), loadOverview()]);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  if (emailAction === 'primary') {
+    try {
+      await api(`/api/admin/users/${activeTargetUser.id}/emails/${emailId}/primary`, { method: 'POST' });
+      toast('Primary email updated.', 'ok');
+      for (const item of activeTargetUser.emails) item.primary = (item.id === emailId);
+      activeTargetUser.emails.sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
+      renderUserEmails(activeTargetUser);
+      await Promise.all([loadUsers(), loadOverview()]);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  if (emailAction === 'delete') {
+    const isPrimary = btn.dataset.isPrimary === '1';
+    const emailAddress = btn.dataset.address || '';
+
+    if (activeTargetUser.emails.length <= 1) {
+      toast('Cannot delete user\'s only email address. An account must have at least one email.');
+      return;
+    }
+
+    if (isPrimary) {
+      emailPendingPrimaryDelete = {
+        userId: activeTargetUser.id,
+        emailId,
+        address: emailAddress,
+      };
+      const remaining = activeTargetUser.emails.filter((x) => x.id !== emailId);
+      $('#deletePrimaryTargetEmail').textContent = `<${emailAddress}>`;
+      $('#deletePrimaryTargetUserName').textContent = activeTargetUser.name;
+      $('#selectNewPrimaryEmail').innerHTML = remaining.map((rem) =>
+        `<option value="${esc(rem.id)}">${esc(rem.address)}</option>`
+      ).join('');
+      $('#modalDeletePrimaryEmail').hidden = false;
+      return;
+    }
+
+    if (!confirm(`Remove email address <${emailAddress}> from ${activeTargetUser.name}?`)) return;
+    try {
+      await api(`/api/admin/users/${activeTargetUser.id}/emails/${emailId}`, { method: 'DELETE' });
+      toast('Email removed.', 'ok');
+      activeTargetUser.emails = activeTargetUser.emails.filter((x) => x.id !== emailId);
+      renderUserEmails(activeTargetUser);
+      await Promise.all([loadUsers(), loadOverview()]);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  if (emailAction === 'resend') {
+    btn.disabled = true;
+    const originalText = btn.textContent;
+    btn.textContent = 'Sending…';
+    try {
+      const res = await api(`/api/admin/users/${activeTargetUser.id}/emails/${emailId}/resend`, { method: 'POST' });
+      if (res.email_sent) toast(`Confirmation email sent to ${res.email}.`, 'ok');
+      else toast(`Email was logged on the server but not delivered. Configure email delivery to send it to ${res.email}.`);
+    } catch (err) { toast(err.message); }
+    finally {
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+    return;
+  }
+});
+
+let emailPendingPrimaryDelete = null;
+
+$('#formDeletePrimaryEmail')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!emailPendingPrimaryDelete || !activeTargetUser) return;
+  const { emailId, address } = emailPendingPrimaryDelete;
+  const newPrimaryId = $('#selectNewPrimaryEmail').value;
+  if (!newPrimaryId) return;
+
+  const btn = $('#btnSubmitDeletePrimaryEmail');
+  btn.disabled = true;
+  btn.textContent = 'Updating…';
+
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}/emails/${emailId}?newPrimaryId=${encodeURIComponent(newPrimaryId)}`, {
+      method: 'DELETE',
+    });
+    const chosen = activeTargetUser.emails.find((x) => x.id === newPrimaryId);
+    toast(`Deleted <${address}>. ${chosen ? `<${chosen.address}>` : 'New email'} is now primary.`, 'ok');
+    $('#modalDeletePrimaryEmail').hidden = true;
+
+    activeTargetUser.emails = activeTargetUser.emails.filter((x) => x.id !== emailId);
+    for (const item of activeTargetUser.emails) {
+      item.primary = (item.id === newPrimaryId);
+    }
+    renderUserEmails(activeTargetUser);
+    await Promise.all([loadUsers(), loadOverview()]);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Set as Primary & Delete';
+    emailPendingPrimaryDelete = null;
+  }
+});
+
+// Direct Password Update in Edit Modal
+$('#btnApplyPasswordDirect').addEventListener('click', async () => {
+  if (!activeTargetUser) return;
+  const newPwd = $('#inputNewPasswordDirect').value;
+  if (!newPwd || newPwd.length < 8) return toast('Password must be at least 8 characters');
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: newPwd }),
+    });
+    $('#inputNewPasswordDirect').value = '';
+    toast('Password updated successfully. Sessions revoked.', 'ok');
+  } catch (err) { toast(err.message); }
+});
+
+// Clear MFA inside Edit Modal
+$('#btnClearMfa').addEventListener('click', async () => {
+  if (!activeTargetUser) return;
+  if (!confirm(`Clear two-factor authentication for ${activeTargetUser.name}?`)) return;
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}/clear-mfa`, { method: 'POST' });
+    toast('Two-factor authentication disabled.', 'ok');
+    activeTargetUser.mfa = false;
+    $('#rowClearMfa').hidden = true;
+    await loadUsers();
+  } catch (err) { toast(err.message); }
+});
+
+// Revoke All Sessions inside Edit Modal
+$('#btnRevokeAllSessions').addEventListener('click', async () => {
+  if (!activeTargetUser) return;
+  if (!confirm(`Revoke all sessions for ${activeTargetUser.name}?`)) return;
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}/sessions`, { method: 'DELETE' });
+    toast('All sessions revoked.', 'ok');
+    await Promise.all([loadUsers(), loadOverview()]);
+  } catch (err) { toast(err.message); }
+});
+
+// Sessions Modal
+async function openSessionsModal(u) {
+  activeTargetUser = u;
+  $('#sessionUserName').textContent = u.name;
+  $('#modalSessions').hidden = false;
+  await loadUserSessions(u.id);
+}
+
+async function loadUserSessions(userId) {
+  try {
+    const data = await api(`/api/admin/users/${userId}/sessions`);
+    $('#sessionListRows').innerHTML = data.sessions.map((s) => `<tr>
+      <td class="mono-cell">${esc(s.ip || '—')}</td>
+      <td class="mono-cell" title="${esc(s.user_agent)}">${esc((s.user_agent || 'Unknown').slice(0, 36))}...</td>
+      <td class="mono-cell muted">${fmtDate(s.last_seen)}</td>
+      <td class="actions">
+        <button class="small danger" data-revoke-session="${s.id}">Revoke</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="4" class="muted" style="text-align:center;padding:16px">No active sessions.</td></tr>';
+  } catch (err) { toast(err.message); }
+}
+
+$('#sessionListRows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-revoke-session]');
+  if (!btn || !activeTargetUser) return;
+  const sid = btn.dataset.revokeSession;
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}/sessions/${sid}`, { method: 'DELETE' });
+    toast('Session revoked.', 'ok');
+    await loadUserSessions(activeTargetUser.id);
+    await Promise.all([loadUsers(), loadOverview()]);
+  } catch (err) { toast(err.message); }
+});
+
+$('#btnSessionsRevokeAll').addEventListener('click', async () => {
+  if (!activeTargetUser) return;
+  if (!confirm(`Revoke all sessions for ${activeTargetUser.name}?`)) return;
+  try {
+    await api(`/api/admin/users/${activeTargetUser.id}/sessions`, { method: 'DELETE' });
+    toast('All sessions revoked.', 'ok');
+    await loadUserSessions(activeTargetUser.id);
+    await Promise.all([loadUsers(), loadOverview()]);
+  } catch (err) { toast(err.message); }
+});
+
+// ==========================================
+// 3. PROJECTS & SHARING
+// ==========================================
+let activeSharingProject = null;
+
+function renderProjects() {
+  const q = $('#projectSearch').value.trim().toLowerCase();
+  const filtered = projects.filter((p) => !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q));
+  $('#projectRows').innerHTML = filtered.map((p) => {
+    const ownerName = p.owner?.name || 'Local User';
+    const ownerAvatar = p.owner ? avatarHtml(p.owner, 20) : '';
+    const membersCount = (p.externalMembers || []).length;
+    const pendingCount = (p.pendingInvitations || []).length;
+    const badges = [];
+    if (membersCount > 0) {
+      badges.push(`<span class="badge brand" style="font-size:10.5px">${membersCount} shared</span>`);
+    }
+    if (pendingCount > 0) {
+      badges.push(`<span class="badge warn" style="font-size:10.5px">${pendingCount} pending</span>`);
+    }
+    if (!badges.length) {
+      badges.push(`<span class="muted" style="font-size:11.5px">private</span>`);
+    }
+
+    return `<tr>
+      <td><strong>${esc(p.name)}</strong></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          ${ownerAvatar}
+          <span style="font-size:12px">${esc(ownerName)}</span>
+        </div>
+      </td>
+      <td class="mono-cell muted">${esc(p.id)}</td>
+      <td class="num-cell">${p.files_count}</td>
+      <td class="num-cell">${fmtBytes(p.total_size)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          ${badges.join(' ')}
+          <button class="small" style="padding:1px 6px;font-size:11px" data-action="manage-sharing" data-id="${esc(p.id)}">Manage</button>
+        </div>
+      </td>
+      <td class="mono-cell muted">${fmtDate(p.modified)}</td>
+      <td class="actions" style="white-space:nowrap">
+        <a href="${APP_ORIGIN}/project/${esc(p.id)}" target="_blank" rel="noopener noreferrer" class="button small" style="padding:2px 6px;font-size:11px">Open ↗</a>
+        <button class="small" style="padding:2px 6px;font-size:11px" data-action="rename-project" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Rename</button>
+        <button class="small" style="padding:2px 6px;font-size:11px" data-action="transfer-project" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Transfer</button>
+        <button class="small danger" style="padding:2px 6px;font-size:11px" data-action="delete-project" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Delete</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="8" class="muted" style="text-align:center;padding:20px">No projects found in storage.</td></tr>';
+}
+
+function renderSharingModal(proj) {
+  activeSharingProject = proj;
+  $('#sharingModalTitle').textContent = `Project Sharing: ${proj.name}`;
+  $('#sharingModalSubtitle').textContent = `Project ID: ${proj.id}`;
+
+  const members = proj.externalMembers || [];
+  if (members.length === 0) {
+    $('#sharingMembersContainer').innerHTML = '<div class="muted" style="font-size:12px;padding:6px 0">No external collaborators. This project is private to its owner.</div>';
+  } else {
+    $('#sharingMembersContainer').innerHTML = members.map((m) => {
+      const u = m.user || { id: 'unknown', name: 'Unknown' };
+      const perm = m.canWrite ? 'Can edit' : (m.canReview ? 'Can review' : 'Can view');
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg-subtle,#f9fafb);border-radius:6px;border:1px solid var(--border-subtle,#e5e7eb)">
+        <div style="display:flex;align-items:center;gap:8px">
+          ${avatarHtml(u, 26)}
+          <div>
+            <div style="font-weight:600;font-size:12.5px">${esc(u.name)}</div>
+            <div class="muted mono-cell" style="font-size:11px">${esc(u.id)}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge brand" style="font-size:10.5px">${perm}</span>
+          <button class="small danger" style="padding:2px 8px;font-size:11px" data-action="remove-sharing" data-project-id="${esc(proj.id)}" data-user-id="${esc(u.id)}" data-user-name="${esc(u.name)}">Remove Sharing</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  const invites = proj.pendingInvitations || [];
+  if (invites.length === 0) {
+    $('#sharingInvitesContainer').innerHTML = '<div class="muted" style="font-size:12px;padding:6px 0">No pending invitations.</div>';
+  } else {
+    $('#sharingInvitesContainer').innerHTML = invites.map((inv) => {
+      const perm = inv.canWrite ? 'Can edit' : (inv.canReview ? 'Can review' : 'Can view');
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg-subtle,#f9fafb);border-radius:6px;border:1px solid var(--border-subtle,#e5e7eb)">
+        <div>
+          <div style="font-weight:600;font-size:12.5px">${esc(inv.email)}</div>
+          <div class="muted" style="font-size:11px">Pending email invitation</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="badge warn" style="font-size:10.5px">${perm}</span>
+          <button class="small danger" style="padding:2px 8px;font-size:11px" data-action="revoke-proj-invite" data-project-id="${esc(proj.id)}" data-invite-id="${esc(inv.id)}">Revoke</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+$('#projectRows')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  if (btn.dataset.action === 'manage-sharing') {
+    const proj = projects.find((p) => p.id === btn.dataset.id);
+    if (!proj) return;
+    renderSharingModal(proj);
+    $('#modalManageSharing').hidden = false;
+    return;
+  }
+  handleProjectAction(btn.dataset.action, btn.dataset);
+});
+
+$('#sharingMembersContainer').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="remove-sharing"]');
+  if (!btn) return;
+  const { projectId, userId, userName } = btn.dataset;
+  if (!confirm(`Remove sharing access for "${userName}" from this project?`)) return;
+  try {
+    await api(`/api/admin/projects/${projectId}/members/${userId}`, { method: 'DELETE' });
+    toast(`Sharing removed for ${userName}.`, 'ok');
+    await loadProjects();
+    const updated = projects.find((p) => p.id === projectId);
+    if (updated) renderSharingModal(updated);
+  } catch (err) { toast(err.message); }
+});
+
+$('#sharingInvitesContainer').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action="revoke-proj-invite"]');
+  if (!btn) return;
+  const { projectId, inviteId } = btn.dataset;
+  if (!confirm('Revoke this pending invitation?')) return;
+  try {
+    await api(`/api/admin/projects/${projectId}/invitations/${inviteId}`, { method: 'DELETE' });
+    toast('Invitation revoked.', 'ok');
+    await Promise.all([loadProjects(), loadInvitations()]);
+    const updated = projects.find((p) => p.id === projectId);
+    if (updated) renderSharingModal(updated);
+  } catch (err) { toast(err.message); }
+});
+
+async function loadProjects() {
+  const data = await api('/api/admin/projects');
+  projects = data.projects;
+  renderProjects();
+}
+
+$('#projectSearch').addEventListener('input', renderProjects);
+$('#reloadProjects').addEventListener('click', loadProjects);
+
+// ==========================================
+// 3.25 TEAMS MANAGEMENT
+// ==========================================
+let activeManageTeam = null;
+
+function renderTeams() {
+  const q = ($('#teamSearch')?.value || '').trim().toLowerCase();
+  const filtered = teams.filter((t) => !q || t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q));
+
+  $('#teamRows').innerHTML = filtered.map((t) => {
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${avatarHtml(t, 26)}
+          <strong>${esc(t.name)}</strong>
+        </div>
+      </td>
+      <td class="mono-cell muted">${esc(t.id)}</td>
+      <td class="num-cell">
+        <span class="badge brand">${t.memberCount || (t.members || []).length} members</span>
+      </td>
+      <td class="num-cell">
+        <span class="badge">${t.projectCount || (t.projects || []).length} projects</span>
+      </td>
+      <td class="mono-cell muted">${fmtDate(t.created)}</td>
+      <td class="actions">
+        <button class="small" data-action="manage-team" data-id="${esc(t.id)}">Manage</button>
+        <button class="small danger" data-action="delete-team" data-id="${esc(t.id)}" data-name="${esc(t.name)}">Delete</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">No teams created.</td></tr>';
+}
+
+async function loadTeams() {
+  try {
+    const data = await api('/api/admin/teams');
+    teams = data.teams || [];
+    renderTeams();
+  } catch (err) { toast(err.message); }
+}
+
+function renderTeamModal(t) {
+  activeManageTeam = t;
+  $('#manageTeamTitle').textContent = `Team: ${t.name}`;
+  $('#manageTeamSubtitle').textContent = `ID: ${t.id} | Created: ${fmtDate(t.created)}`;
+  $('#teamMemberCount').textContent = (t.members || []).length;
+  $('#teamProjectCount').textContent = (t.projects || []).length;
+
+  // Render members list
+  const members = t.members || [];
+  if (members.length === 0) {
+    $('#teamMembersList').innerHTML = '<div class="muted" style="font-size:12px;padding:6px 0">No members assigned to this team.</div>';
+  } else {
+    $('#teamMembersList').innerHTML = members.map((m) => {
+      const u = m.user || m;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg-subtle,#f9fafb);border-radius:6px;border:1px solid var(--border-subtle,#e5e7eb)">
+        <div style="display:flex;align-items:center;gap:8px">
+          ${avatarHtml(u, 26)}
+          <div>
+            <div style="font-weight:600;font-size:12.5px">${esc(u.name)}</div>
+            <div class="muted" style="font-size:11px">${esc(m.email || u.id)}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button class="small ${m.is_admin ? 'primary' : ''}" style="padding:2px 7px;font-size:10.5px" data-action="toggle-team-admin" data-team-id="${esc(t.id)}" data-user-id="${esc(u.id)}" data-is-admin="${m.is_admin ? '1' : '0'}">
+            ${m.is_admin ? 'Team Admin' : 'Member'}
+          </button>
+          <button class="small danger" style="padding:2px 7px;font-size:10.5px" data-action="remove-team-member" data-team-id="${esc(t.id)}" data-user-id="${esc(u.id)}" data-name="${esc(u.name)}">Remove</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Populate Add Member select
+  const currentMemberIds = new Set(members.map((m) => m.id || m.user?.id));
+  const candidateUsers = users.filter((u) => !currentMemberIds.has(u.id));
+  $('#selectAddTeamUser').innerHTML = candidateUsers.length
+    ? candidateUsers.map((u) => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.emails?.[0]?.address || u.id)})</option>`).join('')
+    : '<option disabled>All users are already members</option>';
+  $('#formAddTeamMember').querySelector('button[type="submit"]').disabled = candidateUsers.length === 0;
+
+  // Render projects list
+  const projs = t.projects || [];
+  $('#teamProjectCount').textContent = projs.length;
+  if (projs.length === 0) {
+    $('#teamProjectsList').innerHTML = '<div class="muted" style="font-size:12px;padding:6px 0">No projects in this team workspace.</div>';
+  } else {
+    $('#teamProjectsList').innerHTML = projs.map((p) => {
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--bg-subtle,#f9fafb);border-radius:6px;border:1px solid var(--border-subtle,#e5e7eb);gap:8px">
+        <div style="min-width:0;flex:1">
+          <div style="font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</div>
+          <div class="muted mono-cell" style="font-size:11px">${esc(p.id)} • ${p.files_count || 0} files</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+          <a href="${APP_ORIGIN}/project/${esc(p.id)}" target="_blank"><button class="small" style="padding:2px 7px;font-size:10.5px">Open</button></a>
+          <button class="small" style="padding:2px 7px;font-size:10.5px" data-action="rename-project" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Rename</button>
+          <button class="small" style="padding:2px 7px;font-size:10.5px" data-action="transfer-project" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Transfer</button>
+          <button class="small" style="padding:2px 7px;font-size:10.5px" data-action="unassign-team-project" data-team-id="${esc(t.id)}" data-project-id="${esc(p.id)}" data-project-name="${esc(p.name)}">Unassign</button>
+          <button class="small danger" style="padding:2px 7px;font-size:10.5px" data-action="delete-project" data-id="${esc(p.id)}" data-name="${esc(p.name)}">Delete</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Populate Assign Project select
+  const currentProjectIds = new Set(projs.map((p) => p.id));
+  const candidateProjects = (projects || []).filter((p) => !currentProjectIds.has(p.id));
+  $('#selectAssignTeamProject').innerHTML = candidateProjects.length
+    ? candidateProjects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id)})</option>`).join('')
+    : '<option disabled>All projects are already assigned to this team</option>';
+  $('#formAssignTeamProject').querySelector('button[type="submit"]').disabled = candidateProjects.length === 0;
+
+  // Populate Quota Settings
+  $('#selectTeamQuotaMode').value = t.quotaMode || 'policy';
+  const badge = $('#teamQuotaModeBadge');
+  if (t.quotaMode === 'inherit') {
+    badge.textContent = 'Inherited from Creator';
+    badge.className = 'badge brand';
+    $('#labelTeamTier').style.display = 'none';
+    $('#teamCustomQuotaFields').style.opacity = '0.5';
+  } else {
+    badge.textContent = 'Organization Policy';
+    badge.className = 'badge ok';
+    $('#labelTeamTier').style.display = '';
+    $('#teamCustomQuotaFields').style.opacity = '1';
+  }
+
+  $('#selectTeamTier').innerHTML = (tiers || []).map((tr) =>
+    `<option value="${esc(tr.id)}" ${(t.tierId || 'team') === tr.id ? 'selected' : ''}>${esc(tr.name)} (${tr.total_storage_mb} MB)</option>`
+  ).join('');
+
+  $('#inputTeamStorageMb').value = t.custom_storage_mb ?? '';
+  $('#inputTeamMaxFileMb').value = t.custom_max_file_mb ?? '';
+  $('#inputTeamMaxProjects').value = t.custom_max_projects ?? '';
+  $('#inputTeamMaxEditors').value = t.custom_max_editors ?? '';
+}
+
+let teamPendingDelete = null;
+
+function promptDeleteTeam(team) {
+  if (!team) return;
+  teamPendingDelete = team;
+  $('#deleteTeamTargetName').textContent = team.name;
+  $('#inputConfirmDeleteTeamName').value = '';
+  $('#btnSubmitDeleteTeam').disabled = true;
+  $('#modalConfirmDeleteTeam').hidden = false;
+  setTimeout(() => $('#inputConfirmDeleteTeamName').focus(), 50);
+}
+
+$('#inputConfirmDeleteTeamName')?.addEventListener('input', (e) => {
+  if (!teamPendingDelete) return;
+  const matches = e.target.value.trim() === teamPendingDelete.name.trim();
+  $('#btnSubmitDeleteTeam').disabled = !matches;
+});
+
+$('#formConfirmDeleteTeam')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!teamPendingDelete) return;
+  if ($('#inputConfirmDeleteTeamName').value.trim() !== teamPendingDelete.name.trim()) return;
+  const t = teamPendingDelete;
+  try {
+    $('#btnSubmitDeleteTeam').disabled = true;
+    $('#btnSubmitDeleteTeam').textContent = 'Deleting...';
+    await api(`/api/admin/teams/${t.id}`, { method: 'DELETE' });
+    toast(`Team "${t.name}" deleted.`, 'ok');
+    $('#modalConfirmDeleteTeam').hidden = true;
+    $('#modalManageTeam').hidden = true;
+    teamPendingDelete = null;
+    await Promise.all([loadTeams(), loadProjects(), loadOverview()]);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    $('#btnSubmitDeleteTeam').textContent = 'Delete team';
+  }
+});
+
+$('#teamRows')?.addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const { action, id, name } = btn.dataset;
+
+  if (action === 'manage-team') {
+    const t = teams.find((x) => x.id === id);
+    if (!t) return;
+    renderTeamModal(t);
+    $('#modalManageTeam').hidden = false;
+    return;
+  }
+
+  if (action === 'delete-team') {
+    const t = teams.find((x) => x.id === id);
+    if (t) promptDeleteTeam(t);
+    return;
+  }
+});
+
+$('#btnOpenCreateTeam')?.addEventListener('click', () => {
+  $('#formCreateTeam').reset();
+  $('#createTeamOwner').innerHTML = users.map((u) => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.emails?.[0]?.address || u.id)})</option>`).join('');
+  $('#modalCreateTeam').hidden = false;
+});
+
+$('#formCreateTeam')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('#createTeamName').value.trim();
+  const ownerId = $('#createTeamOwner').value;
+  try {
+    await api('/api/admin/teams', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, ownerId }),
+    });
+    toast(`Team "${name}" created!`, 'ok');
+    $('#modalCreateTeam').hidden = true;
+    await Promise.all([loadTeams(), loadOverview()]);
+  } catch (err) { toast(err.message); }
+});
+
+$('#btnRenameTeam')?.addEventListener('click', async () => {
+  if (!activeManageTeam) return;
+  const newName = prompt('Enter new team name (must be unique server-wide):', activeManageTeam.name);
+  if (!newName || !newName.trim() || newName.trim() === activeManageTeam.name) return;
+  try {
+    await api(`/api/admin/teams/${activeManageTeam.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: newName.trim() }),
+    });
+    toast('Team renamed.', 'ok');
+    await loadTeams();
+    const updated = teams.find((t) => t.id === activeManageTeam.id);
+    if (updated) renderTeamModal(updated);
+  } catch (err) { toast(err.message); }
+});
+
+$('#btnDeleteManageTeam')?.addEventListener('click', () => {
+  if (!activeManageTeam) return;
+  promptDeleteTeam(activeManageTeam);
+});
+
+$('#formAddTeamMember')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeManageTeam) return;
+  const userId = $('#selectAddTeamUser').value;
+  const isAdmin = $('#addTeamUserAdmin').checked;
+  try {
+    await api(`/api/admin/teams/${activeManageTeam.id}/members`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, isAdmin }),
+    });
+    toast('Team member added.', 'ok');
+    await loadTeams();
+    const updated = teams.find((t) => t.id === activeManageTeam.id);
+    if (updated) renderTeamModal(updated);
+  } catch (err) { toast(err.message); }
+});
+
+$('#teamMembersList')?.addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn || !activeManageTeam) return;
+  const { action, teamId, userId, name, isAdmin } = btn.dataset;
+
+  if (action === 'toggle-team-admin') {
+    const nextAdmin = isAdmin !== '1';
+    try {
+      await api(`/api/admin/teams/${teamId}/members/${userId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isAdmin: nextAdmin }),
+      });
+      toast('Member role updated.', 'ok');
+      await loadTeams();
+      const updated = teams.find((t) => t.id === activeManageTeam.id);
+      if (updated) renderTeamModal(updated);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  if (action === 'remove-team-member') {
+    if (!confirm(`Remove "${name}" from team?`)) return;
+    try {
+      await api(`/api/admin/teams/${teamId}/members/${userId}`, { method: 'DELETE' });
+      toast('Member removed from team.', 'ok');
+      await loadTeams();
+      const updated = teams.find((t) => t.id === activeManageTeam.id);
+      if (updated) renderTeamModal(updated);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+});
+
+$('#formAssignTeamProject')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeManageTeam) return;
+  const projectId = $('#selectAssignTeamProject').value;
+  if (!projectId) return;
+  try {
+    await api(`/api/admin/teams/${activeManageTeam.id}/projects`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ projectId }),
+    });
+    toast('Project assigned to team.', 'ok');
+    await Promise.all([loadTeams(), loadProjects()]);
+    const updated = teams.find((t) => t.id === activeManageTeam.id);
+    if (updated) renderTeamModal(updated);
+  } catch (err) { toast(err.message); }
+});
+
+$('#selectTeamQuotaMode')?.addEventListener('change', (e) => {
+  const isInherit = e.target.value === 'inherit';
+  $('#labelTeamTier').style.display = isInherit ? 'none' : '';
+  $('#teamCustomQuotaFields').style.opacity = isInherit ? '0.5' : '1';
+});
+
+$('#formTeamQuota')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!activeManageTeam) return;
+  const quota_mode = $('#selectTeamQuotaMode').value;
+  const tier_id = $('#selectTeamTier').value;
+  const custom_storage_mb = $('#inputTeamStorageMb').value ? Number($('#inputTeamStorageMb').value) : null;
+  const custom_max_file_mb = $('#inputTeamMaxFileMb').value ? Number($('#inputTeamMaxFileMb').value) : null;
+  const custom_max_projects = $('#inputTeamMaxProjects').value ? Number($('#inputTeamMaxProjects').value) : null;
+  const custom_max_editors = $('#inputTeamMaxEditors').value ? Number($('#inputTeamMaxEditors').value) : null;
+
+  try {
+    await api(`/api/admin/teams/${activeManageTeam.id}/quota`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        quota_mode,
+        tier_id,
+        custom_storage_mb,
+        custom_max_file_mb,
+        custom_max_projects,
+        custom_max_editors,
+      }),
+    });
+    toast('Team quota settings saved.', 'ok');
+    await loadTeams();
+    const updated = teams.find((t) => t.id === activeManageTeam.id);
+    if (updated) renderTeamModal(updated);
+  } catch (err) { toast(err.message); }
+});
+
+$('#teamProjectsList')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  handleProjectAction(btn.dataset.action, btn.dataset);
+});
+
+let projectPendingTransfer = null;
+
+function promptTransferProject(proj) {
+  if (!proj) return;
+  projectPendingTransfer = proj;
+  $('#transferProjectSubtitle').textContent = `Project: ${proj.name} (${proj.id})`;
+  $('#selectTransferTargetType').value = 'user';
+  updateTransferTargetOptions();
+  $('#modalTransferProject').hidden = false;
+}
+
+function updateTransferTargetOptions() {
+  const type = $('#selectTransferTargetType').value;
+  if (type === 'team') {
+    $('#selectTransferTarget').innerHTML = teams.length
+      ? teams.map((t) => `<option value="${esc(t.id)}">Team: ${esc(t.name)} (${esc(t.id)})</option>`).join('')
+      : '<option disabled>No teams exist</option>';
+  } else {
+    $('#selectTransferTarget').innerHTML = users.length
+      ? users.map((u) => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.emails?.[0]?.address || u.id)})</option>`).join('')
+      : '<option disabled>No users exist</option>';
+  }
+}
+
+$('#selectTransferTargetType')?.addEventListener('change', updateTransferTargetOptions);
+
+$('#formTransferProject')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!projectPendingTransfer) return;
+  const targetId = $('#selectTransferTarget').value;
+  const targetType = $('#selectTransferTargetType').value;
+  if (!targetId) return;
+  try {
+    $('#btnSubmitTransferProject').disabled = true;
+    $('#btnSubmitTransferProject').textContent = 'Transferring...';
+    await api(`/api/admin/projects/${projectPendingTransfer.id}/transfer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetId, targetType }),
+    });
+    toast('Project ownership transferred.', 'ok');
+    $('#modalTransferProject').hidden = true;
+    projectPendingTransfer = null;
+    await Promise.all([loadProjects(), loadTeams()]);
+    if (activeManageTeam) {
+      const updated = teams.find((t) => t.id === activeManageTeam.id);
+      if (updated) renderTeamModal(updated);
+    }
+  } catch (err) { toast(err.message); }
+  finally {
+    $('#btnSubmitTransferProject').disabled = false;
+    $('#btnSubmitTransferProject').textContent = 'Transfer Ownership';
+  }
+});
+
+async function handleProjectAction(action, data) {
+  const { id, name, teamId, projectId } = data;
+  const pId = id || projectId;
+  const pName = name || 'this project';
+
+  if (action === 'rename-project') {
+    const newName = prompt(`Enter new name for project "${pName}":`, pName);
+    if (!newName || !newName.trim() || newName.trim() === pName) return;
+    try {
+      await api(`/api/admin/projects/${pId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName.trim() }),
+      });
+      toast('Project renamed.', 'ok');
+      await Promise.all([loadProjects(), loadTeams()]);
+      if (activeManageTeam) {
+        const updated = teams.find((t) => t.id === activeManageTeam.id);
+        if (updated) renderTeamModal(updated);
+      }
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  if (action === 'transfer-project') {
+    const proj = projects.find((p) => p.id === pId) || { id: pId, name: pName };
+    promptTransferProject(proj);
+    return;
+  }
+
+  if (action === 'unassign-team-project') {
+    if (!confirm(`Unassign "${pName}" from team? The project will remain accessible to its owner.`)) return;
+    try {
+      await api(`/api/admin/teams/${teamId}/projects/${pId}`, { method: 'DELETE' });
+      toast('Project unassigned from team.', 'ok');
+      await Promise.all([loadTeams(), loadProjects()]);
+      if (activeManageTeam) {
+        const updated = teams.find((t) => t.id === activeManageTeam.id);
+        if (updated) renderTeamModal(updated);
+      }
+    } catch (err) { toast(err.message); }
+    return;
+  }
+
+  if (action === 'delete-project') {
+    if (!confirm(`Permanently delete project "${pName}" (${pId}) and all its files? This action cannot be undone.`)) return;
+    try {
+      await api(`/api/admin/projects/${pId}`, { method: 'DELETE' });
+      toast(`Project "${pName}" deleted.`, 'ok');
+      await Promise.all([loadProjects(), loadTeams(), loadOverview()]);
+      if (activeManageTeam) {
+        const updated = teams.find((t) => t.id === activeManageTeam.id);
+        if (updated) renderTeamModal(updated);
+      }
+    } catch (err) { toast(err.message); }
+    return;
+  }
+}
+
+
+$('#teamSearch')?.addEventListener('input', renderTeams);
+$('#reloadTeams')?.addEventListener('click', loadTeams);
+
+// ==========================================
+// 3.5 INVITATIONS
+// ==========================================
+function renderInvitations() {
+  const q = ($('#inviteSearch')?.value || '').trim().toLowerCase();
+  const filter = $('#inviteFilter')?.value || 'all';
+  const statusFilter = $('#inviteStatusFilter')?.value || 'all';
+
+  const filtered = invitations.filter((inv) => {
+    if (filter === 'project' && inv.type !== 'project') return false;
+    if (filter === 'team' && inv.type !== 'team') return false;
+    if (statusFilter !== 'all' && (inv.status || 'pending') !== statusFilter) return false;
+    if (!q) return true;
+    return (inv.email || '').toLowerCase().includes(q)
+      || (inv.targetName || '').toLowerCase().includes(q)
+      || (inv.targetId || '').toLowerCase().includes(q)
+      || (inv.targetOwner?.name || '').toLowerCase().includes(q)
+      || (inv.targetOwner?.email || '').toLowerCase().includes(q);
+  });
+
+  $('#inviteRows').innerHTML = filtered.map((inv) => {
+    const isTeam = inv.type === 'team';
+    const typeBadge = isTeam
+      ? '<span class="badge ok" style="font-size:10px;text-transform:uppercase;margin-right:6px">Team</span>'
+      : '<span class="badge brand" style="font-size:10px;text-transform:uppercase;margin-right:6px">Project</span>';
+    const roleBadge = inv.role === 'admin'
+      ? '<span class="badge brand">Admin</span>'
+      : (inv.role === 'canWrite' ? '<span class="badge ok">Editor</span>' : (inv.role === 'canReview' ? '<span class="badge">Reviewer</span>' : '<span class="badge">Viewer</span>'));
+    const status = inv.status || 'pending';
+    const statusBadge = status === 'accepted'
+      ? '<span class="badge ok">Accepted</span>'
+      : (status === 'declined' ? '<span class="badge err">Declined</span>' : '<span class="badge warn">Pending</span>');
+    const inviteUrl = `${APP_ORIGIN}/invitation/${encodeURIComponent(inv.id)}`;
+
+    // Project / Team Owner display
+    const owner = inv.targetOwner;
+    const ownerHtml = owner
+      ? `<div style="display:flex;align-items:center;gap:7px">
+          ${avatarHtml(owner, 20)}
+          <div style="overflow:hidden">
+            <span style="font-weight:600;display:inline-block;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle">${esc(owner.name || 'Owner')}</span>
+            ${owner.email ? `<span class="muted mono-cell" style="font-size:11px;display:block">${esc(owner.email)}</span>` : ''}
+          </div>
+        </div>`
+      : '<span class="muted">—</span>';
+
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          ${typeBadge}
+          <div style="overflow:hidden">
+            <strong style="font-size:13px">${esc(inv.targetName)}</strong>
+            <span class="muted mono-cell" style="font-size:11px;display:block">${esc(inv.targetId)}</span>
+          </div>
+        </div>
+      </td>
+      <td>${ownerHtml}</td>
+      <td><strong>${esc(inv.email)}</strong></td>
+      <td>${roleBadge}</td>
+      <td>${statusBadge}</td>
+      <td class="num-cell mono-cell muted">${fmtDate(inv.invited)}</td>
+      <td class="actions" style="text-align:right;white-space:nowrap;overflow:visible">
+        <button class="small" data-copy-link="${esc(inviteUrl)}" title="Copy invitation link">Copy Link</button>
+        ${status === 'pending' ? `
+          <button class="small" data-resend-invite="${esc(inv.id)}" title="Resend invitation email">Resend</button>
+          <button class="small" data-accept-invite="${esc(inv.id)}" style="color:var(--text-success)" title="Accept on behalf of invitee">Accept</button>
+        ` : ''}
+        <button class="small danger" data-revoke-invite="${esc(inv.id)}" title="Delete and revoke this invitation">Delete</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">No invitations matching filter.</td></tr>';
+}
+
+async function loadInvitations() {
+  try {
+    const data = await api('/api/admin/invitations');
+    invitations = data.invitations || [];
+    renderInvitations();
+  } catch (err) { toast(err.message); }
+}
+
+$('#inviteSearch')?.addEventListener('input', renderInvitations);
+$('#inviteFilter')?.addEventListener('change', renderInvitations);
+$('#inviteStatusFilter')?.addEventListener('change', renderInvitations);
+$('#reloadInvitations')?.addEventListener('click', loadInvitations);
+
+function populateInviteTargets() {
+  const type = $('#inviteTypeSelect').value;
+  const select = $('#inviteTargetSelect');
+  select.innerHTML = '';
+  if (type === 'project') {
+    // Show only projects owned by the currently logged-in administrator
+    const myProjects = (projects || []).filter((p) => {
+      if (!p.owner) return false;
+      return p.owner.id === currentUser?.id || (currentUser?.email && p.owner.email === currentUser.email);
+    });
+    if (myProjects.length === 0) {
+      select.innerHTML = `<option value="" disabled selected>No projects owned by ${esc(currentUser?.name || 'you')}</option>`;
+    } else {
+      select.innerHTML = myProjects.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id)})</option>`).join('');
+    }
+    $('#inviteRoleSelect').innerHTML = `
+      <option value="canWrite">Editor (Can edit &amp; comment)</option>
+      <option value="canReview">Reviewer (Can review &amp; comment only)</option>
+      <option value="readOnly">Viewer (Read-only)</option>
+    `;
+  } else {
+    // Show teams where currentUser is a member or team admin
+    const myTeams = (teams || []).filter((t) => {
+      const isMember = (t.members || []).some((m) => (m.user?.id || m.id) === currentUser?.id);
+      return isMember || (t.admin_id && t.admin_id === currentUser?.id) || currentUser?.is_admin;
+    });
+    if (myTeams.length === 0) {
+      select.innerHTML = `<option value="" disabled selected>No teams available</option>`;
+    } else {
+      select.innerHTML = myTeams.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.id)})</option>`).join('');
+    }
+    $('#inviteRoleSelect').innerHTML = `
+      <option value="member">Team Member</option>
+      <option value="admin">Team Administrator</option>
+    `;
+  }
+}
+
+$('#inviteTypeSelect')?.addEventListener('change', populateInviteTargets);
+
+$('#btnOpenCreateInvite')?.addEventListener('click', async () => {
+  $('#formCreateInvitation').reset();
+  if (!projects || !projects.length) await loadProjects();
+  if (!teams || !teams.length) await loadTeams();
+  populateInviteTargets();
+  $('#modalCreateInvitation').hidden = false;
+});
+
+$('#formCreateInvitation')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = {
+    email: $('#inviteEmailInput').value.trim(),
+    type: $('#inviteTypeSelect').value,
+    targetId: $('#inviteTargetSelect').value,
+    role: $('#inviteRoleSelect').value,
+    sendEmail: $('#inviteSendEmail')?.checked ?? true,
+  };
+  try {
+    const res = await api('/api/admin/invitations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    toast(`Invitation created! ${res.email_delivered ? 'Email dispatched to recipient.' : 'Link generated.'}`, 'ok');
+    $('#modalCreateInvitation').hidden = true;
+    await Promise.all([loadInvitations(), loadOverview()]);
+  } catch (err) { toast(err.message); }
+});
+
+$('#inviteRows')?.addEventListener('click', async (e) => {
+  const copyBtn = e.target.closest('button[data-copy-link]');
+  if (copyBtn) {
+    const url = copyBtn.dataset.copyLink;
+    navigator.clipboard?.writeText(url);
+    toast(`Copied invite link: ${url}`, 'ok');
+    return;
+  }
+  const resendBtn = e.target.closest('button[data-resend-invite]');
+  if (resendBtn) {
+    const id = resendBtn.dataset.resendInvite;
+    resendBtn.disabled = true;
+    try {
+      const res = await api(`/api/admin/invitations/${encodeURIComponent(id)}/resend`, { method: 'POST' });
+      toast(`Invitation email resent to ${res.email}!`, 'ok');
+    } catch (err) { toast(err.message); }
+    finally { resendBtn.disabled = false; }
+    return;
+  }
+  const acceptBtn = e.target.closest('button[data-accept-invite]');
+  if (acceptBtn) {
+    const id = acceptBtn.dataset.acceptInvite;
+    if (!confirm('Accept this invitation directly on behalf of the recipient?')) return;
+    try {
+      await api(`/api/admin/invitations/${encodeURIComponent(id)}/accept`, { method: 'POST' });
+      toast('Invitation accepted! Member added to project/team.', 'ok');
+      await Promise.all([loadInvitations(), loadOverview()]);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+  const revokeBtn = e.target.closest('button[data-revoke-invite]');
+  if (revokeBtn) {
+    const id = revokeBtn.dataset.revokeInvite;
+    if (!confirm('Are you sure you want to delete / revoke this invitation?')) return;
+    try {
+      await api(`/api/admin/invitations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      toast('Invitation deleted.', 'ok');
+      await Promise.all([loadInvitations(), loadOverview()]);
+    } catch (err) { toast(err.message); }
+  }
+});
+
+// ==========================================
+// 4. PACKAGES
+// ==========================================
+async function loadPackages() {
+  const data = await api('/api/admin/packages');
+  packages = data.packages;
+  $('#packageRows').innerHTML = packages.map((pkg) => `<tr>
+    <td><strong>${esc(pkg.name)}</strong></td>
+    <td><span class="badge">${esc(pkg.version)}</span></td>
+    <td>${esc(pkg.owner_name || pkg.owner_id)}</td>
+    <td class="mono-cell muted">${esc(pkg.entrypoint || '—')}</td>
+    <td class="mono-cell muted">${fmtDate(pkg.created)}</td>
+    <td class="actions">
+      <button class="small danger" data-delete-pkg="${pkg.id}" data-name="${esc(pkg.name)}">Delete</button>
+    </td>
+  </tr>`).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">No private packages published.</td></tr>';
+}
+
+$('#packageRows').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-delete-pkg]');
+  if (!btn) return;
+  const { deletePkg, name } = btn.dataset;
+  if (!confirm(`Delete package "${name}" release?`)) return;
+  try {
+    await api(`/api/admin/packages/${deletePkg}`, { method: 'DELETE' });
+    toast('Package release deleted.', 'ok');
+    await Promise.all([loadPackages(), loadOverview()]);
+  } catch (err) { toast(err.message); }
+});
+$('#reloadPackages').addEventListener('click', loadPackages);
+
+// ==========================================
+// 5. AUDIT LOG
+// ==========================================
+async function loadAudit() {
+  const data = await api('/api/admin/audit?limit=100');
+  $('#auditRows').innerHTML = data.entries.map((e) => `<tr>
+    <td class="mono-cell muted">${fmtDate(e.created)}</td>
+    <td class="mono-cell">${esc(e.user_id || '—')}</td>
+    <td><span class="badge ${e.action.startsWith('admin.') ? 'brand' : ''}">${esc(e.action)}</span></td>
+    <td class="mono-cell muted">${esc(e.ip || '—')}</td>
+    <td class="mono-cell muted" style="font-size:11px" title="${esc(e.detail ? JSON.stringify(e.detail) : '')}">
+      ${esc(e.detail ? JSON.stringify(e.detail) : '—')}
+    </td>
+  </tr>`).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;padding:20px">No audit entries.</td></tr>';
+}
+$('#reloadAudit').addEventListener('click', loadAudit);
+
+// ==========================================
+// 6. MAIL & OUTBOX
+// ==========================================
+let mailLogs = [];
+async function loadMailConfig() {
+  try {
+    const data = await api('/api/admin/mail/config');
+    const cfg = data.config;
+    $('#smtpHost').value = cfg.host || '';
+    $('#smtpPort').value = cfg.port || 587;
+    $('#smtpUser').value = cfg.user || '';
+    $('#smtpFrom').value = cfg.from || '';
+    $('#smtpSecure').checked = Boolean(cfg.secure);
+    if (cfg.hasPassword) {
+      $('#smtpPass').placeholder = '•••••••• (configured)';
+    }
+    const badge = $('#smtpStatusBadge');
+    if (cfg.host) {
+      badge.className = 'badge ok';
+      badge.textContent = `SMTP Active (${cfg.host}:${cfg.port})`;
+    } else if (cfg.transport === 'sendmail') {
+      badge.className = 'badge brand';
+      badge.textContent = 'Sendmail MTA';
+    } else {
+      badge.className = 'badge warn';
+      badge.textContent = 'Console / Outbox Only';
+    }
+  } catch (err) { toast(`Mail config error: ${err.message}`); }
+}
+
+async function loadMailLogs() {
+  try {
+    const data = await api('/api/admin/mail/logs');
+    mailLogs = data.logs || [];
+    $('#mailRows').innerHTML = mailLogs.map((m) => {
+      let statusBadge = '';
+      if (m.status === 'sent') {
+        statusBadge = '<span class="badge ok">✓ Sent</span>';
+      } else if (m.status === 'failed') {
+        statusBadge = `<span class="badge danger" title="${esc(m.error || 'Delivery failed')}">✗ Failed</span>`;
+      } else {
+        statusBadge = '<span class="badge warn">Logged (No SMTP)</span>';
+      }
+      return `<tr>
+        <td><strong>${esc(m.recipient)}</strong></td>
+        <td>${esc(m.subject)}</td>
+        <td><span class="badge">${esc(m.transport)}</span></td>
+        <td>${statusBadge}</td>
+        <td class="mono-cell muted">${fmtDate(m.created)}</td>
+        <td class="actions">
+          ${m.link ? `<button class="small" data-copy-link="${esc(m.link)}">Copy Link</button>` : ''}
+          <button class="small" data-resend-mail="${m.id}">Resend</button>
+        </td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">No outgoing emails in outbox yet.</td></tr>';
+  } catch (err) { toast(`Mail log error: ${err.message}`); }
+}
+
+$('#reloadMailLogs').addEventListener('click', loadMailLogs);
+
+$('#btnClearMailLogs')?.addEventListener('click', async () => {
+  if (!confirm('Clear all outgoing mail log entries?')) return;
+  try {
+    await api('/api/admin/mail/logs', { method: 'DELETE' });
+    toast('Mail logs cleared.', 'ok');
+    await loadMailLogs();
+  } catch (err) { toast(err.message); }
+});
+
+$('#formSmtpConfig').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const host = $('#smtpHost').value.trim();
+  const port = Number($('#smtpPort').value) || 587;
+  const user = $('#smtpUser').value.trim();
+  const pass = $('#smtpPass').value;
+  const from = $('#smtpFrom').value.trim();
+  const secure = $('#smtpSecure').checked;
+  try {
+    await api('/api/admin/mail/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ host, port, user, pass, from, secure }),
+    });
+    toast('SMTP settings saved successfully.', 'ok');
+    $('#smtpSavedNotice').textContent = 'Saved at ' + new Date().toLocaleTimeString();
+    await loadMailConfig();
+  } catch (err) { toast(err.message); }
+});
+
+$('#formSendTestEmail').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const to = $('#testEmailTo').value.trim();
+  const resultEl = $('#testEmailResult');
+  resultEl.hidden = false;
+  resultEl.style.background = 'var(--layer-2)';
+  resultEl.style.color = 'var(--text)';
+  resultEl.textContent = `Dispatching test email to ${to}…`;
+  try {
+    const res = await api('/api/admin/mail/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to }),
+    });
+    if (res.ok) {
+      resultEl.style.background = 'var(--layer-2)';
+      resultEl.style.color = 'var(--ok)';
+      resultEl.innerHTML = `<strong>✓ Delivered successfully!</strong> Checked transport: ${res.result.transport}.`;
+      toast('Test email delivered!', 'ok');
+    } else {
+      resultEl.style.background = 'var(--danger-bg)';
+      resultEl.style.color = 'var(--danger)';
+      resultEl.innerHTML = `<strong>Delivery Status:</strong> ${esc(res.result.status)}.<br><span style="font-size:11px">${esc(res.result.error || 'Check configuration')}</span>`;
+      toast(`Delivery result: ${res.result.status}`);
+    }
+    await loadMailLogs();
+  } catch (err) {
+    resultEl.style.background = 'var(--danger-bg)';
+    resultEl.style.color = 'var(--danger)';
+    resultEl.textContent = `Error: ${err.message}`;
+    toast(err.message);
+  }
+});
+
+$('#mailRows').addEventListener('click', async (e) => {
+  const copyBtn = e.target.closest('button[data-copy-link]');
+  if (copyBtn) {
+    const url = copyBtn.dataset.copyLink;
+    navigator.clipboard?.writeText(url);
+    toast(`Copied link: ${url}`, 'ok');
+    return;
+  }
+  const resendBtn = e.target.closest('button[data-resend-mail]');
+  if (resendBtn) {
+    const id = resendBtn.dataset.resendMail;
+    try {
+      const res = await api(`/api/admin/mail/logs/${id}/resend`, { method: 'POST' });
+      toast(res.ok ? 'Email resent successfully!' : `Resend finished: ${res.result.status}`, res.ok ? 'ok' : 'warn');
+      await loadMailLogs();
+    } catch (err) { toast(err.message); }
+  }
+});
+
+// ==========================================
+// 7. MAINTENANCE
+// ==========================================
+$('#btnPruneSessions').addEventListener('click', async () => {
+  try {
+    const res = await api('/api/admin/maintenance/prune-sessions', { method: 'POST' });
+    const removed = (res.expired ?? 0) + (res.idle ?? 0) + (res.orphaned ?? 0) + (res.overLimit ?? 0);
+    toast(removed ? `Removed ${removed} session(s); ${res.remaining} left.` : 'No stale sessions.', 'ok');
+    await loadOverview();
+  } catch (err) { toast(err.message); }
+});
+
+$('#btnVacuum').addEventListener('click', async () => {
+  if (!confirm('Run database VACUUM and purge expired sessions?')) return;
+  try {
+    const res = await api('/api/admin/maintenance/vacuum', { method: 'POST' });
+    toast(res.message || 'Maintenance complete.', 'ok');
+    await loadOverview();
+  } catch (err) { toast(err.message); }
+});
+
+// Sign out
+$('#signout').addEventListener('click', async () => {
+  await fetch('/api/signout', { method: 'POST', credentials: 'same-origin' });
+  location.href = '/signin?signedout=1';
+});
+
+function updateTopbarWho() {
+  if (!currentUser) return;
+  $('#who').innerHTML = `
+    <div style="display:inline-flex;align-items:center;gap:8px">
+      ${avatarHtml(currentUser, 24)}
+      <span><b>${esc(currentUser.name)}</b> <span class="muted" style="font-size:12px">&lt;${esc(currentUser.email ?? '')}&gt;</span></span>
+    </div>
+  `;
+  const railAvatar = $('#railUserAvatar');
+  if (railAvatar) {
+    railAvatar.innerHTML = avatarHtml(currentUser, 32);
+    $('#railUserButton')?.setAttribute('aria-label', `${currentUser.name}'s Typst`);
+    $('#railUserButton')?.setAttribute('title', `${currentUser.name} – Open Typst Editor`);
+  }
+}
+
+// ==========================================
+// 9. RESOURCE QUOTAS & SUBSCRIPTION TIERS
+// ==========================================
+async function loadTiers() {
+  try {
+    const data = await api('/api/admin/tiers');
+    tiers = data.tiers;
+    renderTiers();
+  } catch (err) {
+    $('#tierRows').innerHTML = `<tr><td colspan="8" class="muted danger-text" style="text-align:center;padding:16px">${esc(err.message)}</td></tr>`;
+  }
+}
+
+function renderTiers() {
+  if (!tiers || !tiers.length) {
+    $('#tierRows').innerHTML = '<tr><td colspan="8" class="muted" style="text-align:center;padding:20px">No tiers found.</td></tr>';
+    return;
+  }
+  $('#tierRows').innerHTML = tiers.map((t) => {
+    const storageDisplay = t.total_storage_mb >= 1024
+      ? `${(t.total_storage_mb / 1024).toFixed(t.total_storage_mb % 1024 === 0 ? 0 : 1)} GB`
+      : `${t.total_storage_mb} MB`;
+    const projDisplay = t.max_active_projects === -1 ? 'Unlimited' : t.max_active_projects;
+    const historyDisplay = t.version_retention_days === -1 ? '<span class="badge ok">Unlimited</span>' : `${t.version_retention_days} days`;
+
+    const isBuiltin = ['standard', 'power', 'enterprise', 'team'].includes(t.id);
+    const deleteBtn = !isBuiltin
+      ? `<button class="small danger" style="margin-left:4px" data-action="delete-tier" data-tier-id="${esc(t.id)}" data-tier-name="${esc(t.name)}">Delete</button>`
+      : '';
+
+    return `<tr>
+      <td>
+        <div style="font-weight:600">${esc(t.name)}</div>
+        <div class="muted mono-cell" style="font-size:11px">tier: ${esc(t.id)} · ${t.user_count ?? 0} user${t.user_count === 1 ? '' : 's'}</div>
+      </td>
+      <td class="num-cell"><strong>${storageDisplay}</strong></td>
+      <td class="num-cell">${t.max_file_size_mb} MB</td>
+      <td class="num-cell">${projDisplay}</td>
+      <td>${historyDisplay}</td>
+      <td class="num-cell">${t.max_concurrent_editors}</td>
+      <td class="num-cell"><strong>${t.rate_limit_rpm}</strong> /min</td>
+      <td class="actions">
+        <button class="small" data-action="edit-tier" data-tier-id="${esc(t.id)}">Edit Defaults</button>
+        ${deleteBtn}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+$('#reloadTiers')?.addEventListener('click', loadTiers);
+
+$('#btnOpenCreateTierModal')?.addEventListener('click', () => {
+  $('#createTierId').value = '';
+  $('#createTierName').value = '';
+  $('#createTierStorage').value = '2048';
+  $('#createTierMaxFile').value = '50';
+  $('#createTierMaxProjects').value = '30';
+  $('#createTierMaxEditors').value = '10';
+  $('#createTierRateLimit').value = '180';
+  $('#modalCreateTier').hidden = false;
+});
+
+$('#formCreateTier')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = {
+    id: $('#createTierId').value.trim(),
+    name: $('#createTierName').value.trim(),
+    total_storage_mb: Number($('#createTierStorage').value),
+    max_file_size_mb: Number($('#createTierMaxFile').value),
+    max_active_projects: Number($('#createTierMaxProjects').value),
+    version_retention_days: -1,
+    max_concurrent_editors: Number($('#createTierMaxEditors').value),
+    rate_limit_rpm: Number($('#createTierRateLimit').value),
+  };
+  try {
+    await api('/api/admin/tiers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    toast(`Tier "${body.name}" created successfully.`, 'ok');
+    $('#modalCreateTier').hidden = true;
+    await Promise.all([loadTiers(), loadUsers()]);
+  } catch (err) { toast(err.message); }
+});
+
+$('#tierRows')?.addEventListener('click', async (e) => {
+  const editBtn = e.target.closest('button[data-action="edit-tier"]');
+  if (editBtn) {
+    const tid = editBtn.dataset.tierId;
+    const tier = (tiers || []).find((x) => x.id === tid);
+    if (tier) openEditTierModal(tier);
+    return;
+  }
+  const delBtn = e.target.closest('button[data-action="delete-tier"]');
+  if (delBtn) {
+    const tid = delBtn.dataset.tierId;
+    const tname = delBtn.dataset.tierName || tid;
+    if (!confirm(`Are you sure you want to delete subscription tier "${tname}" (${tid})?\nUsers currently assigned to this tier will be reassigned to the standard tier.`)) return;
+    try {
+      await api(`/api/admin/tiers/${tid}`, { method: 'DELETE' });
+      toast(`Tier "${tname}" deleted successfully.`, 'ok');
+      await Promise.all([loadTiers(), loadUsers()]);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+});
+
+function openEditTierModal(t) {
+  $('#editTierId').value = t.id;
+  $('#editTierTitle').textContent = t.name;
+  $('#editTierName').value = t.name;
+  $('#editTierStorage').value = t.total_storage_mb;
+  $('#editTierMaxFile').value = t.max_file_size_mb;
+  $('#editTierMaxProjects').value = t.max_active_projects;
+  $('#editTierMaxEditors').value = t.max_concurrent_editors;
+  $('#editTierRateLimit').value = t.rate_limit_rpm;
+  $('#modalEditTier').hidden = false;
+}
+
+$('#formEditTier')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = $('#editTierId').value;
+  const body = {
+    name: $('#editTierName').value.trim(),
+    total_storage_mb: Number($('#editTierStorage').value),
+    max_file_size_mb: Number($('#editTierMaxFile').value),
+    max_active_projects: Number($('#editTierMaxProjects').value),
+    version_retention_days: -1, // Organization policy: always unlimited
+    max_concurrent_editors: Number($('#editTierMaxEditors').value),
+    rate_limit_rpm: Number($('#editTierRateLimit').value),
+  };
+  try {
+    await api(`/api/admin/tiers/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    toast('Tier default limits updated successfully.', 'ok');
+    $('#modalEditTier').hidden = true;
+    await Promise.all([loadTiers(), loadUsers()]);
+  } catch (err) { toast(err.message); }
+});
+
+// --- Integrations & OAuth Management ---
+function renderProviderBadge(badgeId, msgId, pCfg) {
+  const badge = $(badgeId);
+  const msg = $(msgId);
+  if (!badge) return;
+  if (!pCfg || pCfg.status === 'unconfigured') {
+    badge.className = 'badge';
+    badge.textContent = 'Unconfigured';
+    if (msg) msg.style.display = 'none';
+  } else if (pCfg.status === 'active') {
+    badge.className = 'badge ok';
+    badge.textContent = 'OAuth Active';
+    if (msg) {
+      msg.style.display = 'block';
+      msg.style.background = 'var(--layer-1)';
+      msg.style.color = 'var(--ok)';
+      msg.style.border = '1px solid var(--border-subtle)';
+      msg.textContent = '✓ Live API credentials validated & active';
+    }
+  } else {
+    badge.className = 'badge danger';
+    badge.textContent = 'Invalid Credentials';
+    if (msg) {
+      msg.style.display = 'block';
+      msg.style.background = 'var(--danger-bg)';
+      msg.style.color = 'var(--danger)';
+      msg.style.border = '1px solid var(--danger)';
+      msg.textContent = `⚠️ ${pCfg.error || 'Live verification failed.'}`;
+    }
+  }
+}
+
+async function loadIntegrations() {
+  try {
+    const editorOrigin = APP_ORIGIN;
+    if ($('#ghCallbackUri')) $('#ghCallbackUri').textContent = `${editorOrigin}/oauth/callback`;
+
+    const [cfgRes, connRes] = await Promise.all([
+      api('/api/admin/oauth/config'),
+      api('/api/admin/connections')
+    ]);
+
+    const cfg = cfgRes.config || {};
+    // GitHub
+    $('#ghClientId').value = cfg.github?.clientId || '';
+    renderProviderBadge('#badgeGhStatus', '#msgGhStatus', cfg.github);
+
+    // GitLab
+    $('#glHost').value = cfg.gitlab?.host || 'https://gitlab.com';
+    $('#glClientId').value = cfg.gitlab?.clientId || '';
+    renderProviderBadge('#badgeGlStatus', '#msgGlStatus', cfg.gitlab);
+
+    // Zotero
+    $('#zoteroClientId').value = cfg.zotero?.clientId || '';
+    renderProviderBadge('#badgeZoteroStatus', '#msgZoteroStatus', cfg.zotero);
+
+    // Mendeley
+    $('#mendeleyClientId').value = cfg.mendeley?.clientId || '';
+    renderProviderBadge('#badgeMendeleyStatus', '#msgMendeleyStatus', cfg.mendeley);
+
+    // Connections table
+    const tbody = $('#connectionsRows');
+    const conns = connRes.connections || [];
+    if (conns.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">No active external service connections linked yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = conns.map((c) => `
+      <tr>
+        <td><strong>${esc(c.user_name || 'User')}</strong></td>
+        <td>${esc(c.user_email || '—')}</td>
+        <td><span class="badge ${c.provider === 'github' ? 'brand' : c.provider === 'gitlab' ? 'warn' : 'ok'}">${esc(c.provider.toUpperCase())}</span></td>
+        <td><code>${esc(c.username || c.provider_user_id || '—')}</code></td>
+        <td class="muted">${new Date(c.created).toLocaleString()}</td>
+        <td>
+          <button class="btn danger small btnDisconnect" data-id="${esc(c.id)}" style="padding:3px 8px;font-size:11.5px">Disconnect</button>
+        </td>
+      </tr>
+    `).join('');
+
+    $$('.btnDisconnect').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Disconnect this external integration for the user?')) return;
+        try {
+          await api(`/api/admin/connections/${btn.dataset.id}`, { method: 'DELETE' });
+          toast('Connection removed.', 'ok');
+          await loadIntegrations();
+        } catch (err) { toast(err.message); }
+      });
+    });
+  } catch (err) {
+    console.error('loadIntegrations error:', err);
+  }
+}
+
+$('#formOAuthConfig')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#btnSaveOAuth');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Verifying credentials with live APIs…';
+
+  const body = {
+    github: {
+      clientId: $('#ghClientId').value.trim(),
+      clientSecret: $('#ghClientSecret').value.trim(),
+    },
+    gitlab: {
+      host: $('#glHost').value.trim(),
+      clientId: $('#glClientId').value.trim(),
+      clientSecret: $('#glClientSecret').value.trim(),
+    },
+    zotero: {
+      clientId: $('#zoteroClientId').value.trim(),
+      clientSecret: $('#zoteroClientSecret').value.trim(),
+    },
+    mendeley: {
+      clientId: $('#mendeleyClientId').value.trim(),
+      clientSecret: $('#mendeleyClientSecret').value.trim(),
+    },
+  };
+  try {
+    const res = await api('/api/admin/oauth/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    
+    let anyFailed = false;
+    let anySuccess = false;
+    for (const [p, r] of Object.entries(res.results || {})) {
+      if (r.status === 'error') anyFailed = true;
+      if (r.status === 'active') anySuccess = true;
+    }
+
+    if (anyFailed) {
+      toast('One or more OAuth configurations failed live verification. Check details below.', 'warn');
+    } else if (anySuccess) {
+      toast('OAuth application credentials verified and saved successfully!', 'ok');
+    } else {
+      toast('OAuth configuration updated.', 'ok');
+    }
+
+    $('#oauthSavedNotice').textContent = 'Checked at ' + new Date().toLocaleTimeString();
+    await loadIntegrations();
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+});
+
+// Boot check
+(async function boot() {
+  try {
+    const session = await api('/api/session');
+    if (!session.user) {
+      location.replace('/signin?redirect=' + encodeURIComponent(location.pathname + location.hash));
+      return;
+    }
+    currentUser = session.user;
+    updateTopbarWho();
+    if (!session.user.is_admin) {
+      location.replace('/signin?redirect=' + encodeURIComponent(location.pathname + location.hash) + '&error=' + encodeURIComponent('Administrator access required.'));
+      return;
+    }
+    const initialTab = location.hash.replace(/^#/, '') || 'users';
+    selectTab(initialTab, false);
+    $('#main').hidden = false;
+    const results = await Promise.allSettled([
+      loadOverview(), loadUsers(), loadProjects(), loadTeams(), loadInvitations(), loadPackages(), loadMailConfig(), loadMailLogs(), loadAudit(), loadTiers(), loadIntegrations()
+    ]);
+    const failures = results.filter((result) => result.status === 'rejected');
+    if (failures.length) {
+      console.error('Failed to load administration data:', failures);
+      toast('Some administration data could not be loaded. Check the console for details.');
+    }
+  } catch (err) {
+    console.error('Boot error:', err);
+    $('#main').hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

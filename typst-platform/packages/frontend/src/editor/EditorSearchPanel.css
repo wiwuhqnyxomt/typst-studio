@@ -1,0 +1,166 @@
+/* ==========================================================================
+   Typst Search Panel Styling
+   Matches typst.app all-icon search & replace floating bar
+   ========================================================================== */
+
+/* The CodeMirror panel container, floated to the BOTTOM-RIGHT of the
+   editor (user preference — VS Code-style widget, docked low so it never
+   covers the code you're editing at the top). The 22px status bar lives
+   outside .cm-editor, so bottom is measured from the editor's own floor.
+   The card grows upward when the Replace row expands. */
+.cm-panels.cm-panels-top {
+  position: absolute !important;
+  top: unset !important;
+  bottom: 12px !important;
+  right: 16px !important;
+  left: unset !important;
+  z-index: 100 !important;
+  background: transparent !important;
+  border: none !important;
+  font-family: var(--font-ui) !important;
+  overflow: visible !important;
+}
+
+.cm-search-custom-wrapper {
+  overflow: visible !important;
+}
+
+/* Floating Card */
+.cm-search-custom {
+  background: var(--layer-2, #f5f6f8);
+  border: 1px solid var(--border-secondary, #dcdfe4);
+  box-shadow: var(--effect-shadow-1, 0 4px 16px rgba(0, 0, 0, 0.12));
+  color: var(--text-primary, #1e1f24);
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  padding: 6px 8px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  user-select: none;
+}
+
+/* Search Row */
+.cm-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Segmented button/input group container (matches typst _group_10546_1) */
+.cm-search-btn-group {
+  border: 1px solid var(--border-secondary, #dcdfe4);
+  border-radius: 6px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  background: var(--layer-1, #ffffff);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.cm-search-btn-group > :not(:last-child) {
+  border-right: 1px solid var(--border-toolbar-button, var(--border-secondary, #dcdfe4));
+}
+
+.cm-search-btn-group > :first-child {
+  border-top-left-radius: 5px;
+  border-bottom-left-radius: 5px;
+}
+
+.cm-search-btn-group > :last-child {
+  border-top-right-radius: 5px;
+  border-bottom-right-radius: 5px;
+}
+
+/* Input field inside group (Find, Replace) */
+.cm-search-btn-group .cm-search-input {
+  background: var(--layer-1, #ffffff);
+  border: 0;
+  border-radius: 0;
+  padding: 4px 8px;
+  margin: 0 !important;
+  font-size: 13px;
+  font-weight: 400;
+  font-family: inherit;
+  color: var(--text-primary, #1e1f24);
+  outline: none;
+  width: 172px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.cm-search-btn-group .cm-search-input::placeholder {
+  color: var(--text-secondary, #8e909a);
+  opacity: 0.8;
+}
+
+.cm-search-btn-group .cm-search-input:focus {
+  box-shadow: inset 0 0 0 2px var(--action-primary, #2383e2);
+  outline: none;
+}
+
+/* Button inside group */
+.cm-search-btn {
+  -webkit-user-select: none;
+  user-select: none;
+  background: var(--action-secondary-plain, transparent);
+  min-width: 28px;
+  height: 100%;
+  padding: 0 6px;
+  position: relative;
+  margin: 0 !important;
+  border: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary, #1e1f24);
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.cm-search-btn:hover {
+  background: var(--action-secondary-hover, rgba(0, 0, 0, 0.06));
+}
+
+.cm-search-btn:active {
+  background: var(--action-secondary-active, rgba(0, 0, 0, 0.1));
+}
+
+.cm-search-btn:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--action-primary, #2383e2);
+  outline: none;
+}
+
+.cm-search-btn.toggled {
+  color: var(--action-primary-selected, var(--action-primary, #2383e2)) !important;
+  background: var(--action-secondary-hover, rgba(35, 131, 226, 0.12)) !important;
+}
+
+.cm-search-btn svg {
+  display: block;
+}
+
+/* Close button on right */
+.cm-search-close-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text-secondary, #656771);
+  cursor: pointer;
+  padding: 0;
+  margin-left: 2px;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.cm-search-close-btn:hover {
+  background: var(--action-secondary-hover, rgba(0, 0, 0, 0.06));
+  color: var(--text-primary, #1e1f24);
+}

@@ -1,0 +1,59 @@
+# Typst Unified Platform — systemd unit (lean single-VM deployment)
+#
+# Install (Ubuntu/Debian on OCI):
+#   sudo cp deploy/typst-platform.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now typst-platform
+#
+# This runs the backend directly on the host (no Docker). Caddy terminates
+# TLS in front (see deploy/Caddyfile). Prefer this over docker-compose on the
+# free tier: no image layers to store, instant restarts, journald logs.
+#
+# The backend runs on Bun (docs/ARCHITECTURE.md, section 6, says how to install it
+# where this unit looks for it).
+
+[Unit]
+Description=Typst Unified Platform (editor + auth API + realtime)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as a dedicated unprivileged user:
+#   sudo useradd -r -s /usr/sbin/nologin -d /srv/typst typst
+User=typst
+Group=typst
+WorkingDirectory=/srv/typst/packages/backend
+ExecStart=/usr/bin/bun dist/server.js
+Environment=NODE_ENV=production
+Environment=PORT=8070
+EnvironmentFile=-/srv/typst/deploy/.env
+
+# No heap cap is set: Bun's is not Node's to set. Measured, the server holds about 100 MB
+# with ten thousand sessions open and 150-250 MB under a load that fills a core — a fraction
+# of what the same server took on Node — so on a 24 GB instance there is nothing to cap. To
+# bound it anyway, systemd's own limit is the tool: MemoryMax=1G under [Service].
+
+Restart=always
+RestartSec=3
+# Ten thousand editor sessions are ten thousand open sockets; a shutdown that writes
+# everything out (the last second of typing included) must be allowed to finish.
+LimitNOFILE=65536
+TimeoutStopSec=30
+
+# Hardening: no shell, no new privs, private /tmp, protect home
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/typst/packages/backend/data
+ProtectHome=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+# Logging to journald: journalctl -u typst-platform -f
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=typst-platform
+
+[Install]
+WantedBy=multi-user.target

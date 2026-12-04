@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: typst-backend-rs
+  labels:
+    app: typst-backend-rs
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: typst-backend-rs
+  template:
+    metadata:
+      labels:
+        app: typst-backend-rs
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8070"
+    spec:
+      containers:
+        - name: backend-rs
+          image: ghcr.io/typst-platform/backend-rs:latest
+          ports:
+            - containerPort: 8070
+              name: http
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "8070"
+            - name: EDITOR_LAZY_PROJECTS
+              value: "auto"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: typst-secrets
+                  key: database-url
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: typst-secrets
+                  key: redis-url
+            - name: AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: typst-secrets
+                  key: auth-secret
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "4000m"
+              memory: "4Gi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8070
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8070
+            initialDelaySeconds: 2
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: typst-backend-rs
+spec:
+  selector:
+    app: typst-backend-rs
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8070
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: typst-backend-rs
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: typst-backend-rs
+  minReplicas: 2
+  maxReplicas: 16
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

@@ -1,0 +1,156 @@
+/* Typst Modal Component - Extracted from _modal_w36u9_* */
+.typst-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: var(--layer-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+  backdrop-filter: blur(2px);
+  animation: typst-fade-in 140ms ease-out;
+}
+
+.typst-modal-dialog {
+  background-color: var(--layer-1);
+  color: var(--text-primary);
+  border-radius: 8px;
+  box-shadow: var(--effect-shadow-modal);
+  border: 1px solid var(--border-modal);
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  animation: typst-scale-in 140ms ease-out;
+  overflow: hidden;
+}
+
+.typst-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-secondary);
+}
+
+.typst-modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.typst-modal-close {
+  background: none;
+  border: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+.typst-modal-close:hover {
+  background-color: var(--action-secondary-hover);
+  color: var(--text-primary);
+}
+.typst-modal-close:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 2px;
+}
+
+.typst-modal-content {
+  padding: 20px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.typst-modal-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-secondary);
+  background-color: var(--layer-2);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Reusable Modal Form Classes */
+.modal-body-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.modal-dropzone {
+  border: 2px dashed var(--border-secondary);
+  border-radius: 8px;
+  padding: 26px 16px;
+  text-align: center;
+  cursor: pointer;
+  background: transparent;
+  margin-bottom: 16px;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+.modal-dropzone:hover {
+  background: var(--layer-2);
+  border-color: var(--border-toolbar-button);
+}
+.modal-dropzone.has-file {
+  background: var(--layer-2);
+}
+.modal-dropzone.dragover {
+  border-color: var(--action-primary);
+  background: var(--action-primary-shaded, var(--layer-2));
+}
+
+.modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.modal-field:last-child {
+  margin-bottom: 0;
+}
+
+.modal-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.modal-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.modal-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-critical);
+  font-size: 12px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--action-critical-transparent, rgba(239, 68, 68, 0.1));
+  border: 1px solid var(--border-critical);
+}
+
+@keyframes typst-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes typst-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}

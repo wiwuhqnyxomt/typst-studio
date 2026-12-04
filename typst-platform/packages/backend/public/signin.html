@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in – Typst</title>
+<!-- Shared with the auth service (localhost:8070): one stylesheet, one design. -->
+<link rel="stylesheet" href="/assets/typst-app.css">
+<script>
+  try {
+    const s = JSON.parse(localStorage.getItem('global-settings') || 'null');
+    document.documentElement.setAttribute('data-theme', s?.theme || 'light');
+  } catch { document.documentElement.setAttribute('data-theme', 'light'); }
+</script>
+</head>
+<body class="signin">
+<div id="app">
+  <!--RAIL-->
+
+  <div id="sheet">
+    <div id="top-bar">
+      <a href="/" class="back">
+        <img src="/assets/icons/16-chevron-left.svg" alt="" width="16" height="16">
+        Back to homepage
+      </a>
+    </div>
+
+    <div id="target">
+      <div id="authCard">
+        <h1 id="title">Sign in</h1>
+        <p id="desc" class="muted" style="margin-top:-8px;margin-bottom:20px;font-size:13px" hidden></p>
+
+        <div class="status error" id="msg" hidden></div>
+
+        <form id="form" novalidate>
+          <div class="field" id="nameField" hidden>
+            <input name="name" id="name" type="text" autocomplete="name">
+            <label for="name">Name</label>
+          </div>
+          <div class="field" id="emailField">
+            <input name="email" id="email" type="email" autocomplete="username" required>
+            <label for="email">Email</label>
+          </div>
+          <div class="field" id="passwordField">
+            <input name="password" id="password" type="password" autocomplete="current-password" required>
+            <label for="password">Password</label>
+          </div>
+          <div class="field" id="codeField" hidden>
+            <input name="code" id="code" type="text" inputmode="numeric" autocomplete="one-time-code">
+            <label for="code">Two-factor code</label>
+          </div>
+          <div class="field inconspicuous" aria-hidden="true" style="display:none">
+            <input tabindex="-1" name="captcha-trap" id="captcha-trap" type="text">
+            <label for="captcha-trap">Prove that you aren't a robot</label>
+          </div>
+          <input type="hidden" name="redirect" id="redirect-field">
+
+          <div class="submit-row" id="submitRow">
+            <a href="/signin?mode=signup" id="signup-link">Create a new account instead</a>
+            <a href="/signin?forgot=1" id="forgot-pas">Forgot your password?</a>
+            <button type="submit" class="primary" id="submit">Sign in</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- CHECK EMAIL INSTRUCTIONS VIEW (Standard Email Verification Reset) -->
+      <div id="checkEmailView" hidden>
+        <h1>Check your email</h1>
+        <p style="font-size:14px;line-height:1.6;margin-bottom:14px">
+          We've sent a password reset link to <strong id="sentTargetEmail"></strong>. Please check your inbox and click the link to choose a new password.
+        </p>
+        <p class="muted" style="font-size:12.5px;line-height:1.5;margin-bottom:24px">
+          This link can only be used once and expires in 1 hour. If you don't receive the email within a couple of minutes, check your spam or junk folder.
+        </p>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <a href="/signin" id="btnBackToSignin" class="button primary" style="display:inline-flex;align-items:center;padding:8px 16px;text-decoration:none;font-weight:600;border-radius:6px">Back to sign in</a>
+          <button type="button" id="btnResendReset" style="padding:8px 16px;font-size:13px;border-radius:6px">Resend email</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let params = new URLSearchParams(location.search);
+const next = params.get('next') || params.get('redirect') || '/';
+let mode = params.get('forgot') === '1' ? 'forgot' : (params.get('mode') === 'signup' ? 'signup' : 'signin');
+let mfa = false;
+let lastResetEmail = '';
+
+// floating labels
+function syncField(field) {
+  const input = field.querySelector('input, textarea');
+  if (!input) return;
+  field.classList.toggle('has-text', (input.value || '').length > 0);
+}
+function syncAllFields() {
+  document.querySelectorAll('.field').forEach(syncField);
+}
+document.querySelectorAll('.field').forEach((field) => {
+  const input = field.querySelector('input, textarea');
+  if (!input) return;
+  ['keydown', 'blur', 'change', 'input'].forEach((ev) => input.addEventListener(ev, () => syncField(field)));
+  syncField(field);
+});
+
+$('redirect-field').value = next;
+if (params.get('email')) $('email').value = params.get('email');
+syncAllFields();
+
+function show(text, kind = 'error') {
+  const el = $('msg');
+  el.textContent = text;
+  el.className = 'status ' + kind;
+  el.hidden = false;
+}
+function clearMsg() { $('msg').hidden = true; }
+
+function showCheckEmailCard(email) {
+  lastResetEmail = email;
+  $('authCard').hidden = true;
+  $('checkEmailView').hidden = false;
+  $('sentTargetEmail').textContent = email;
+  document.title = 'Check your email – Typst';
+}
+
+function setMode(newMode, updateUrl = true) {
+  mode = newMode;
+  mfa = false;
+  $('authCard').hidden = false;
+  $('checkEmailView').hidden = true;
+  $('codeField').hidden = true;
+  clearMsg();
+
+  const isSignup = mode === 'signup';
+  const isForgot = mode === 'forgot';
+
+  // Title and description
+  if (isSignup) {
+    $('title').textContent = 'Create an account';
+    $('desc').hidden = true;
+    document.title = 'Sign up – Typst';
+  } else if (isForgot) {
+    $('title').textContent = 'Reset your password';
+    $('desc').textContent = "Enter your email address and we'll send you a link to reset your password.";
+    $('desc').hidden = false;
+    document.title = 'Reset password – Typst';
+  } else {
+    $('title').textContent = 'Sign in';
+    $('desc').hidden = true;
+    document.title = 'Sign in – Typst';
+  }
+
+  // Field visibility
+  $('nameField').hidden = !isSignup;
+  $('emailField').hidden = false;
+  $('passwordField').hidden = isForgot;
+
+  // Submit button text
+  if (isSignup) $('submit').textContent = 'Create account';
+  else if (isForgot) $('submit').textContent = 'Send reset link';
+  else $('submit').textContent = 'Sign in';
+
+  // Submit row links
+  let linksHtml = '';
+  if (isSignup) {
+    linksHtml = `
+      <a href="/signin" id="signin-link">Sign in instead</a>
+      <a href="/signin?forgot=1" id="forgot-pas">Forgot your password?</a>
+      <button type="submit" class="primary" id="submit">Create account</button>
+    `;
+  } else if (isForgot) {
+    linksHtml = `
+      <a href="/signin" id="signin-link">Back to sign in</a>
+      <a href="/signin?mode=signup" id="signup-link">Create a new account instead</a>
+      <button type="submit" class="primary" id="submit">Send reset link</button>
+    `;
+  } else {
+    linksHtml = `
+      <a href="/signin?mode=signup" id="signup-link">Create a new account instead</a>
+      <a href="/signin?forgot=1" id="forgot-pas">Forgot your password?</a>
+      <button type="submit" class="primary" id="submit">Sign in</button>
+    `;
+  }
+  $('submitRow').innerHTML = linksHtml;
+  bindLinks();
+
+  if (updateUrl) {
+    let url = '/signin';
+    const q = [];
+    if (isSignup) q.push('mode=signup');
+    else if (isForgot) q.push('forgot=1');
+    if (next && next !== '/') q.push('next=' + encodeURIComponent(next));
+    if (q.length) url += '?' + q.join('&');
+    history.pushState(null, '', url);
+  }
+
+  syncAllFields();
+}
+
+function bindLinks() {
+  const signupLink = $('signup-link');
+  if (signupLink) {
+    signupLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      setMode('signup', true);
+    });
+  }
+  const forgotLink = $('forgot-pas');
+  if (forgotLink) {
+    forgotLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      setMode('forgot', true);
+    });
+  }
+  const signinLink = $('signin-link');
+  if (signinLink) {
+    signinLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      setMode('signin', true);
+    });
+  }
+}
+
+$('btnBackToSignin')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  setMode('signin', true);
+});
+
+$('btnResendReset')?.addEventListener('click', async () => {
+  if (!lastResetEmail) return;
+  const btn = $('btnResendReset');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    await fetch('/api/password/forgot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: lastResetEmail }),
+    });
+    btn.textContent = 'Email sent!';
+    setTimeout(() => { btn.disabled = false; btn.textContent = 'Resend email'; }, 3000);
+  } catch {
+    btn.disabled = false;
+    btn.textContent = 'Resend email';
+  }
+});
+
+window.addEventListener('popstate', () => {
+  params = new URLSearchParams(location.search);
+  const targetMode = params.get('forgot') === '1' ? 'forgot' : (params.get('mode') === 'signup' ? 'signup' : 'signin');
+  setMode(targetMode, false);
+});
+
+// Notifications from query parameters
+if (params.get('password_reset')) {
+  show('Your password has been reset successfully. Please sign in with your new password.', 'success');
+} else if (params.get('verified')) {
+  show('Your email address has been verified. You can now sign in.', 'success');
+} else if (params.get('signedout')) {
+  show('You have been signed out.', 'success');
+} else if (params.get('notice')) {
+  show(params.get('notice'), 'info');
+} else if (params.get('error')) {
+  show(params.get('error'), 'error');
+}
+
+setMode(mode, false);
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearMsg();
+  const email = $('email').value.trim();
+  const password = $('password').value;
+  const name = $('name')?.value?.trim();
+
+  if (!email) return show('Please enter your email address.');
+
+  // 1. FORGOT PASSWORD (USUAL EMAIL VERIFICATION RESET METHOD)
+  if (mode === 'forgot') {
+    const btn = $('submit');
+    if (btn) btn.disabled = true;
+    try {
+      await fetch('/api/password/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      if (btn) btn.disabled = false;
+      showCheckEmailCard(email);
+    } catch {
+      show('Could not reach the server.');
+      if (btn) btn.disabled = false;
+    }
+    return;
+  }
+
+  // 2. SIGN UP
+  if (mode === 'signup') {
+    if (!password) return show('Please enter a password.');
+    if (password.length < 8) return show('Password must be at least 8 characters long.');
+    const btn = $('submit');
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, name: name || email.split('@')[0] }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        show(json?.error?.message || 'Could not create account.');
+        if (btn) btn.disabled = false;
+        return;
+      }
+      show('Account created. Redirecting…', 'success');
+      setTimeout(() => { location.replace(next); }, 500);
+    } catch {
+      show('Could not reach the server.');
+      if (btn) btn.disabled = false;
+    }
+    return;
+  }
+
+  // 3. SIGN IN
+  if (!password) return show('Please enter your password.');
+  const body = { email, password };
+  if (mfa) body.code = $('code').value.trim();
+  const btn = $('submit');
+  if (btn) btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/signin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.mfa_required) {
+      mfa = true;
+      $('codeField').hidden = false;
+      $('code').focus();
+      show('Enter the code from your authenticator app.', 'info');
+      if (btn) btn.disabled = false;
+      return;
+    }
+    if (!res.ok) {
+      show(json?.error?.message || 'Could not sign in.');
+      if (btn) btn.disabled = false;
+      return;
+    }
+    show('Signed in. Redirecting…', 'success');
+    location.replace(next);
+  } catch {
+    show('Could not reach the server.');
+    if (btn) btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

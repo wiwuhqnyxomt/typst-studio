@@ -1,0 +1,142 @@
+input.document-title-input {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  width: 120px;
+  min-width: 0;
+  height: var(--ctl-h, 24px) !important;
+  line-height: calc(var(--ctl-h, 24px) - 2px) !important;
+  box-sizing: border-box !important;
+  padding: 0 6px !important;
+  outline: none;
+  max-width: 200px;
+}
+input.document-title-input:hover {
+  border-color: var(--border-toolbar-button);
+}
+input.document-title-input:focus {
+  background-color: var(--layer-1);
+  border-color: var(--action-primary);
+}
+
+.document-title-static {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.vcs-branch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-family: var(--monospace);
+  background-color: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+
+/* Right Topbar Actions */
+.topbar-action-btn {
+  background: none;
+  border: 1px solid var(--border-secondary);
+  border-radius: 4px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  background-color: var(--layer-1);
+  transition: all 100ms ease;
+  position: relative;
+}
+
+/* Keep Share and the Export split-button halves on the same 28px grid
+   as the icon buttons (Button.css ships 24px for size="sm"). */
+.topbar-right .typst-btn-sm {
+  height: 28px;
+}
+
+.topbar-action-btn:hover {
+  background-color: var(--action-secondary-hover);
+  border-color: var(--border-toolbar-button);
+}
+.topbar-action-btn:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 1px;
+}
+
+.topbar-badge {
+  background-color: var(--action-brand);
+  color: var(--text-inverted);
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 9999px;
+  padding: 0 4px;
+  min-width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.compile-status-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--border-success) 14%, transparent);
+  color: var(--text-success);
+  font-weight: 500;
+}
+
+.compile-status-badge.is-compiling {
+  background-color: var(--action-primary-hover-transparent);
+  color: var(--action-brand);
+}
+
+.compile-spinner {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--action-brand);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: typst-spin 0.6s linear infinite;
+}
+
+@keyframes typst-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 700px) {
+  .typst-editor-topbar .topbar-left { flex: 3 1 0; min-width: 0; }
+  .typst-editor-topbar .editor-menubar { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .typst-editor-topbar .editor-menubar::-webkit-scrollbar { display: none; }
+  .typst-editor-topbar .topbar-center { flex: 1 1 0; min-width: 0; }
+  .typst-editor-topbar .document-title-input { width: 100%; }
+  .typst-editor-topbar .topbar-right { flex: 0 1 auto; min-width: 28px; overflow-x: auto; scrollbar-width: none; }
+  .typst-editor-topbar .topbar-right::-webkit-scrollbar { display: none; }
+}
+
+
+@media (max-width: 480px) {
+  .typst-editor-topbar .menubar-menu-trigger { padding-left: 5px; padding-right: 5px; }
+  .typst-editor-topbar .topbar-left { flex: 0 0 auto; }
+  .typst-editor-topbar .editor-menubar { overflow: visible; }
+  .typst-editor-topbar .menubar-menu-container:last-child { display: none; }
+  .typst-editor-topbar .document-title-input { text-overflow: ellipsis; padding: 0 4px !important; }
+}

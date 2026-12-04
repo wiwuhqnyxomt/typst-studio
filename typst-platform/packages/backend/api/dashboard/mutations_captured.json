@@ -1,0 +1,59 @@
+{
+ "CreateProjectMutation": [
+  {
+   "vars": {
+    "name": "zz reprobe",
+    "owner": null,
+    "pinnedVersion": "0.15.1"
+   },
+   "res": {
+    "data": {
+     "createProject": {
+      "id": "pk1koaFG8XWHORPdJwTtbT",
+      "name": "zz reprobe",
+      "created": 1794586598337,
+      "modified": 1794586598337,
+      "owner": {
+       "id": "a4J4YJoJ8AyxR2aZkBRZWN",
+       "name": "Jack",
+       "avatar": null,
+       "__typename": "User"
+      },
+      "access": {
+       "canWrite": true,
+       "canReview": true,
+       "canManage": true,
+       "__typename": "Access"
+      },
+      "thumbnail": null,
+      "packages": [],
+      "folder": null,
+      "__typename": "Project"
+     }
+    }
+   }
+  }
+ ],
+ "DeleteProjectMutation": [
+  {
+   "vars": {
+    "id": "puVSfBVDFbrk2kc4SyzOW1"
+   },
+   "res": {
+    "data": {
+     "deleteProject": "puVSfBVDFbrk2kc4SyzOW1"
+    }
+   }
+  },
+  {
+   "vars": {
+    "id": "pk1koaFG8XWHORPdJwTtbT"
+   },
+   "res": {
+    "data": {
+     "deleteProject": "pk1koaFG8XWHORPdJwTtbT"
+    }
+   }
+  }
+ ]
+}

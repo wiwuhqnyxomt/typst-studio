@@ -1,0 +1,246 @@
+/*
+ * Controls — the ONE template for every toolbar button, dropdown trigger,
+ * select and menu item in the editor chrome.
+ *
+ * Consumers import this file and put `typst-ctl` on the element:
+ *   • `typst-ctl`            base control — 24px, hover/active/open states
+ *   • `typst-ctl-icon`       icon-only square (width == height)
+ *   • `typst-ctl-boxed`      boxed variant (visible border, shaded ground)
+ *   • `typst-ctl-menuitem`   dropdown menu items (menubar, zoom menu, …)
+ *   • `typst-menu*`          the ONE dropdown template: anchor + panel
+ *                            (.typst-menu) + item columns + separator —
+ *                            every menu in the app renders these classes
+ *
+ * Heights come from --ctl-h so "inconsistent control heights" is a bug in
+ * exactly one place. Do NOT set height/padding/font-size on a control
+ * elsewhere — extend this template instead. `Button.css` (typst-btn) stays
+ * the template for page-level buttons (dialogs, dashboard); typst-ctl is
+ * the toolbar/dropdown scale, aligned with typst-btn-sm (24px).
+ */
+
+:root {
+  --ctl-h: var(--ctl-h-sm, 24px);
+}
+
+.typst-ctl {
+  height: var(--ctl-h);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 7px;
+  border: none;
+  border-radius: var(--ctl-radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.typst-ctl:hover {
+  background-color: var(--action-secondary-hover);
+}
+
+.typst-ctl:active {
+  background-color: var(--action-secondary-active);
+}
+
+.typst-ctl:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--action-primary);
+}
+
+.typst-ctl[aria-expanded='true'],
+.typst-ctl[aria-pressed='true'],
+.typst-ctl.is-active {
+  background-color: var(--action-secondary-hover);
+  color: var(--text-primary);
+}
+
+/* icon-only square: width == height, svg sits centered */
+.typst-ctl-icon {
+  width: var(--ctl-h);
+  padding: 0;
+}
+
+.typst-ctl-icon svg {
+  display: block;
+}
+
+/* boxed variant: a real border + shaded ground (grouped/standalone boxes) */
+.typst-ctl-boxed {
+  padding: 0 6px;
+  border: 1px solid var(--border-secondary);
+  background-color: var(--action-secondary-shaded);
+}
+
+/* selects share the exact same box; the arrow is native */
+select.typst-ctl {
+  appearance: none;
+  padding: 0 6px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+/* dropdown menu items — one geometry for every menu */
+.typst-ctl-menuitem {
+  height: var(--ctl-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  flex: none;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--ctl-radius);
+  background: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.typst-ctl-menuitem:hover {
+  background-color: var(--action-secondary-hover);
+}
+
+/* ---- Menus — the ONE dropdown template ------------------------------------
+   Every menu in the app (menubar, preview zoom/mode/present, heading,
+   settings pickers, …) renders this structure:
+     <div className="typst-menu-anchor">          relative trigger wrapper
+       <button className="typst-ctl …" />          the trigger
+       <div className="typst-menu" role="menu">    the panel
+         <button className="typst-menuitem typst-ctl-menuitem">
+           <span className="typst-menuitem-tick" />   Check / empty spacer
+           <span className="typst-menuitem-label">…</span>
+           <span className="typst-menuitem-key">⌘K</span>
+         </button>
+         <div className="typst-menu-separator" />
+       </div>
+     </div>
+   Close-on-outside-click/Escape comes from useMenuClose (components/Menu).
+   Panels that would be clipped by an overflow container (the format
+   toolbar) portal to <body> with position:fixed — same classes. */
+.typst-menu-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.typst-menu {
+  position: absolute;
+  /* open INTO the container below the trigger (left-aligned so menus near
+     a pane's left edge open inward instead of past its boundary) */
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  min-width: 200px;
+  background-color: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* variant for triggers near a container's RIGHT edge (e.g. the Present ▾
+   caret): the panel opens leftward, its right edge flush with the anchor,
+   so an overflow:hidden pane can't clip it */
+.typst-menu-align-right {
+  left: auto;
+  right: 0;
+}
+
+.typst-menuitem {
+  /* the columns; typst-ctl-menuitem supplies the control box + hover */
+  gap: 8px;
+  font-size: 11.5px;
+  padding: 0 8px;
+}
+
+.typst-menuitem-tick {
+  width: 14px;
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+}
+
+.typst-menuitem-label {
+  flex: 1;
+}
+
+.typst-menuitem-key {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.typst-menu-separator {
+  height: 1px;
+  background-color: var(--border-secondary);
+  margin: 4px 2px;
+}
+
+.typst-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background-color: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+  box-sizing: border-box;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.typst-select-trigger:hover:not(:disabled) {
+  border-color: var(--text-tertiary, var(--border-primary));
+}
+.typst-select-trigger:focus-visible,
+.typst-select-trigger[aria-expanded='true'] {
+  outline: none;
+  border-color: var(--action-primary);
+}
+.typst-select-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.typst-select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.typst-select-chevron {
+  flex: none;
+  opacity: 0.65;
+}
+
+.typst-select-menu .typst-ctl-menuitem:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.typst-select-menu .typst-ctl-menuitem:disabled:hover {
+  background-color: transparent;
+}

@@ -1,0 +1,29 @@
+/*
+ * CodeSurface — the ONE source of truth for the code-viewer metrics.
+ *
+ * Both surfaces that render typst source consume these custom properties:
+ *   • the live editor: CodeEditor.tsx's CodeMirror theme reads them for
+ *     fonts, paddings and the gutter (apply .typst-code-surface on the
+ *     editor's mount wrapper);
+ *   • the read-only history viewer: HistoryPanel.css reads them for the
+ *     same roles (apply .typst-code-surface on .history-overlay).
+ *
+ * Never hardcode a metric from this list in either consumer — add it here
+ * so the two viewers can never drift apart again.
+ */
+.typst-code-surface {
+  --code-font: var(--monospace);
+  --code-size: 13px;
+  --code-lh: 1.55;
+  /* number column: the live editor and the history viewer are BOTH real
+     CodeMirrors — the gutter width is CM's own (figures + pad, grown with
+     the digit count); these vars carry only the paint. --code-gutter-pad-r
+     is the single figure inset, referenced by the pad shorthand. */
+  --code-gutter-pad-r: 8px;
+  --code-gutter-pad: 0 var(--code-gutter-pad-r) 0 0;
+  --code-gutter-color: var(--text-disabled);
+  /* breathing room above/below the first/last line (cm-content) */
+  --code-content-pad: 12px 0;
+  /* horizontal text inset (cm-line) */
+  --code-line-pad-x: 14px;
+}

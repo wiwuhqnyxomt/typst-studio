@@ -1,0 +1,441 @@
+/* Project version history panel + diff overlay — token-driven throughout,
+   so dark theme follows automatically (single source of truth: typst-app.css).
+   Typography mirrors the live editor: var(--monospace) 12.5px / 21px.
+   Panel containers/headers come from the shared SidePanel template. */
+
+/* ---- versions panel (preview-pane slot) ---- */
+
+.history-card-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.history-empty-state {
+  padding: 18px 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.history-error-state {
+  margin: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--text-critical);
+  background: var(--action-critical-disabled);
+  border-radius: 4px;
+}
+
+/* card: native comment-card shape — author + time + pill + compare button */
+.history-card {
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  background: var(--layer-1);
+  user-select: none;
+  flex: none;
+}
+.history-card:hover {
+  border-color: var(--border-primary);
+}
+.history-card.is-start {
+  border: 1px dashed var(--action-primary);
+  background: var(--layer-1);
+}
+.history-card.is-target {
+  border-color: var(--action-primary);
+  background: var(--action-primary-hover-transparent);
+}
+.history-card.is-in-range {
+  background: var(--action-primary-hover-transparent);
+}
+
+.history-card-header {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.history-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.history-card-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.history-card-author {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 110px;
+}
+
+.history-card-time {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  justify-self: end;
+}
+
+/* second row: files changed vs the previous version (client-computed) */
+.history-card-changes {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+.history-card-changes span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.history-card-changes-icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+.history-card-changes.is-pending {
+  opacity: 0.55;
+}
+
+/* save-version form */
+.history-save-bar {
+  display: flex;
+  gap: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--border-secondary);
+  flex: none;
+}
+input.history-save-input,
+.history-save-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  height: var(--ctl-h, 24px) !important;
+  line-height: calc(var(--ctl-h, 24px) - 2px) !important;
+  box-sizing: border-box !important;
+  padding: 0 8px !important;
+  border: 1px solid var(--border-input) !important;
+  border-radius: 4px !important;
+  background: var(--layer-3) !important;
+  color: var(--text-primary) !important;
+  outline: none !important;
+}
+.history-save-input:focus {
+  border-color: var(--action-primary);
+}
+.history-save-btn {
+  /* typst-ctl-boxed supplies the control box (Controls.css) */
+  width: 30px;
+  color: var(--action-primary);
+}
+.history-save-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---- diff overlay (covers the editor while a version is selected) ---- */
+
+.history-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--layer-1); /* same surface as the live editor it covers */
+  outline: none;
+  user-select: text;
+  cursor: text;
+}
+
+.history-overlay-header {
+  height: 36px; /* same header strip as the side panels */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-secondary);
+  background: var(--layer-2); /* chrome, like the editor topbar */
+  user-select: none;
+  flex: none;
+}
+.history-overlay-title {
+  font-size: 13px; /* matches the topbar's document-title-input */
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.history-overlay-subtitle {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-overlay-body {
+  flex: 1;
+  overflow: auto;
+  background: var(--layer-1); /* same surface as the live editor */
+  position: relative; /* anchors the hover author box (.history-author-tooltip) */
+  /* column flex so the code view (.history-diff-viewer) can stretch (flex:1) to
+     fill short diffs — the gutter column runs to the bottom of the view
+     exactly like the live editor's, instead of stopping at the last row */
+  display: flex;
+  flex-direction: column;
+}
+
+.history-notice-line {
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+/* ---- the read-only diff: ONE real read-only CodeMirror (HistoryCodeView) */
+/* Gutters, divider, number sizing, line boxes and wrapping are CodeMirror's
+   own — the same engine the live editor runs, themed by the same
+   CodeSurface metrics, so the two surfaces cannot drift. What remains here is
+   the DIFF presentation: decorations put our classes on CM's dom
+   (.cm-line.diff-line-ins/.diff-line-del/.diff-line-note, .diff-word-ins/
+   .diff-word-del marks, typ-* tokens). Line backgrounds paint CM's content
+   column, which structurally ends at the gutter. */
+.history-diff-viewer {
+  flex: 1 0 auto;
+}
+.history-diff-viewer .cm-editor {
+  height: 100%;
+}
+.cm-line.diff-line-ins {
+  background: color-mix(in srgb, var(--layer-insertion) 16%, transparent);
+  color: var(--text-success);
+}
+.cm-line.diff-line-del {
+  background: color-mix(in srgb, var(--layer-deletion) 14%, transparent);
+  color: var(--text-critical);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--text-critical) 55%, transparent);
+}
+.cm-line.diff-line-note {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* the read-only viewer shares the editor's typst palette: the tokenizer
+   (typstTokens.tsx) emits the same typ-* classes the compiler core uses
+   in the live editor, colored by the same --text-c-* tokens. */
+.history-overlay .typ-comment { color: var(--text-c-comment); }
+.history-overlay .typ-escape { color: var(--text-c-escape); }
+.history-overlay .typ-raw { color: var(--text-c-monospace); }
+.history-overlay .typ-label, .history-overlay .typ-ref { color: var(--text-c-escape); }
+.history-overlay .typ-heading { font-weight: 700; text-decoration: underline; }
+.history-overlay .typ-key { color: var(--text-c-keyword); }
+.history-overlay .typ-num { color: var(--text-c-number); }
+.history-overlay .typ-str { color: var(--text-c-string); }
+.history-overlay .typ-func { color: var(--text-c-func); }
+.history-overlay .typ-math-delim { color: var(--text-c-math-delim); }
+
+/* inline (word/char) segments on merged pair rows — the row itself stays
+   untinted because it mixes both sides */
+.diff-word-del {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  background: color-mix(in srgb, var(--layer-deletion) 14%, transparent);
+  color: var(--text-critical);
+  border-radius: 2px;
+}
+.diff-word-ins {
+  background: color-mix(in srgb, var(--layer-insertion) 16%, transparent);
+  color: var(--text-success);
+  border-radius: 2px;
+}
+
+/* ---- author palette & attribution --------------------------------------- */
+
+/* theme-aware 6-hue author palette — the SAME hues on the overlay's diff
+   tint, the cards' contributor chips and the files panel's dots, so one
+   person is one color everywhere. */
+.history-overlay, .typst-sidepanel {
+  --author-c0: #2f6feb; --author-c1: #1a7f37; --author-c2: #9a6700;
+  --author-c3: #8250df; --author-c4: #cf222e; --author-c5: #09697a;
+}
+:root[data-theme=dark] .history-overlay, :root[data-theme=dark] .typst-sidepanel,
+:root[data-theme=start23] .history-overlay, :root[data-theme=start23] .typst-sidepanel,
+:root[data-theme=ubuntu] .history-overlay, :root[data-theme=ubuntu] .typst-sidepanel {
+  --author-c0: #79b0ff; --author-c1: #56d38a; --author-c2: #e3b341;
+  --author-c3: #b085f5; --author-c4: #ff7a72; --author-c5: #39c5cf;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme=system] .history-overlay, :root[data-theme=system] .typst-sidepanel {
+    --author-c0: #79b0ff; --author-c1: #56d38a; --author-c2: #e3b341;
+    --author-c3: #b085f5; --author-c4: #ff7a72; --author-c5: #39c5cf;
+  }
+}
+
+/* ADDED text is tinted by its author — full inserted rows and inline added
+   segments alike — and deletions carry the ACTOR's hue when attributable. */
+.cm-line.diff-line-ins.author-hue-0 { background: color-mix(in srgb, var(--author-c0) 6%, var(--layer-1)); }
+.cm-line.diff-line-ins.author-hue-1 { background: color-mix(in srgb, var(--author-c1) 6%, var(--layer-1)); }
+.cm-line.diff-line-ins.author-hue-2 { background: color-mix(in srgb, var(--author-c2) 6%, var(--layer-1)); }
+.cm-line.diff-line-ins.author-hue-3 { background: color-mix(in srgb, var(--author-c3) 6%, var(--layer-1)); }
+.cm-line.diff-line-ins.author-hue-4 { background: color-mix(in srgb, var(--author-c4) 6%, var(--layer-1)); }
+.cm-line.diff-line-ins.author-hue-5 { background: color-mix(in srgb, var(--author-c5) 6%, var(--layer-1)); }
+
+.cm-line .diff-word-ins.author-hue-0 { background: color-mix(in srgb, var(--author-c0) 6%, var(--layer-1)); }
+.cm-line .diff-word-ins.author-hue-1 { background: color-mix(in srgb, var(--author-c1) 6%, var(--layer-1)); }
+.cm-line .diff-word-ins.author-hue-2 { background: color-mix(in srgb, var(--author-c2) 6%, var(--layer-1)); }
+.cm-line .diff-word-ins.author-hue-3 { background: color-mix(in srgb, var(--author-c3) 6%, var(--layer-1)); }
+.cm-line .diff-word-ins.author-hue-4 { background: color-mix(in srgb, var(--author-c4) 6%, var(--layer-1)); }
+.cm-line .diff-word-ins.author-hue-5 { background: color-mix(in srgb, var(--author-c5) 6%, var(--layer-1)); }
+
+.cm-line.diff-line-del.author-hue-0 { background: color-mix(in srgb, var(--author-c0) 6%, var(--layer-1)); }
+.cm-line.diff-line-del.author-hue-1 { background: color-mix(in srgb, var(--author-c1) 6%, var(--layer-1)); }
+.cm-line.diff-line-del.author-hue-2 { background: color-mix(in srgb, var(--author-c2) 6%, var(--layer-1)); }
+.cm-line.diff-line-del.author-hue-3 { background: color-mix(in srgb, var(--author-c3) 6%, var(--layer-1)); }
+.cm-line.diff-line-del.author-hue-4 { background: color-mix(in srgb, var(--author-c4) 6%, var(--layer-1)); }
+.cm-line.diff-line-del.author-hue-5 { background: color-mix(in srgb, var(--author-c5) 6%, var(--layer-1)); }
+
+.cm-line .diff-word-del.author-hue-0 { background: color-mix(in srgb, var(--author-c0) 6%, var(--layer-1)); }
+.cm-line .diff-word-del.author-hue-1 { background: color-mix(in srgb, var(--author-c1) 6%, var(--layer-1)); }
+.cm-line .diff-word-del.author-hue-2 { background: color-mix(in srgb, var(--author-c2) 6%, var(--layer-1)); }
+.cm-line .diff-word-del.author-hue-3 { background: color-mix(in srgb, var(--author-c3) 6%, var(--layer-1)); }
+.cm-line .diff-word-del.author-hue-4 { background: color-mix(in srgb, var(--author-c4) 6%, var(--layer-1)); }
+.cm-line .diff-word-del.author-hue-5 { background: color-mix(in srgb, var(--author-c5) 6%, var(--layer-1)); }
+
+/* hover author tooltip: hovering attributed text shows author in floating chip */
+.history-author-tooltip {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 60%;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  border-left: 3px solid var(--action-primary); /* neutral/info stripe */
+  box-shadow: var(--effect-shadow-2);
+  font-size: 12px;
+  color: var(--text-primary);
+  pointer-events: none;
+  white-space: normal;
+  line-height: 1.45;
+  word-break: normal;
+  cursor: default;
+  user-select: none;
+}
+
+/* card-end contributor list: one row per DISTINCT author */
+.history-author-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 0 0;
+}
+.history-author-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.history-author-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+/* per-file author dots (files panel) */
+.history-file-author-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  margin-left: 4px;
+}
+.history-file-author-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* binary side-by-side figures */
+.history-binary-previews {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.history-binary-figure {
+  margin: 0;
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+  overflow: hidden;
+  max-width: calc(50% - 7px);
+  background: var(--layer-1);
+}
+.history-binary-figure figcaption {
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-secondary);
+  background: var(--layer-1);
+}
+.history-binary-img {
+  display: block;
+  max-width: 100%;
+  background:
+    repeating-conic-gradient(var(--layer-control) 0% 25%, var(--layer-1) 0% 50%)
+    0 / 16px 16px;
+}
+.history-binary-none {
+  padding: 24px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.history-binary-verdict {
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.history-binary-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 16px;
+  padding: 14px;
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--layer-1);
+  width: fit-content;
+}
+
+

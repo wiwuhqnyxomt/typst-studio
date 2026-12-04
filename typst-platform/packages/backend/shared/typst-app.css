@@ -1,0 +1,1822 @@
+/* =============================================================================
+ * typst-app.css — the one stylesheet both local services render with.
+ *
+ * Provenance
+ * ----------
+ * Original design system ("Ledger"): warm paper surfaces, ink text, a single
+ * forest-green accent, flat 1px borders, 4px radii, no soft shadows, system
+ * fonts only. No colours, gradients, artwork, or fonts are taken from any
+ * commercial typesetting service; the token names below are this project's
+ * own integration contract between the editor, the auth service and the
+ * frontend components that consume them.
+ *
+ * Why one file
+ * ------------
+ * The editor (localhost:8070) and the auth service are two processes that
+ * render one product. Both serve this file from shared/ at /assets/typst-app.css
+ * so the two can never drift apart.
+ *
+ * Do not invent colours here. Use the tokens; both themes stay coherent.
+ * ========================================================================== */
+
+/* ---------- 1. Design tokens --------------------------------------------- */
+/* Disable color transitions for the single style flush when switching themes
+   so .rail-btn.is-selected::before and controls never lag behind the page. */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+:root,
+.forceLight {
+  color-scheme: light;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --monospace: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --ctl-h-sm: 24px;
+  --ctl-h-md: 32px;
+  --ctl-h-lg: 40px;
+  --ctl-radius: 4px;
+
+  /* on-accent ink / page ink */
+  --text-light: #f7f5ef;
+  --text-dark: #26231c;
+
+  /* actions: primary (forest green), brand (olive), critical (brick) */
+  --action-primary: #2f6b4f;
+  --action-primary-selected: #2f6b4f;
+  --action-primary-hover: #275a41;
+  --action-primary-hover-transparent: #275a411a;
+  --action-primary-active: #1d4732;
+  --action-primary-active-transparent: #1d47324d;
+  --action-primary-disabled: #2f6b4f66;
+  --action-brand: #567d46;
+  --action-brand-hover: #486c39;
+  --action-brand-active: #38542d;
+  --action-brand-disabled: #567d4666;
+  --action-secondary-plain: #fbfaf6;
+  --action-secondary-shaded: #edebe1;
+  --action-secondary-hover: #e2dfd2;
+  --action-secondary-active: #d6d2c2;
+  --action-secondary-disabled: #edebe180;
+  --action-upsale: #4c6b3c;
+  --action-upsale-shaded: #e7efdd;
+  --action-upsale-hover: #d5e6c2;
+  --action-upsale-active: #c2dcaa;
+  --action-critical: #b0433a;
+  --action-critical-hover: #973730;
+  --action-critical-active: #7c2b25;
+  --action-critical-disabled: #b0433a66;
+  --action-warning: #a07414;
+
+  /* text selection & editor chrome */
+  --selection-background: #d9e6da;
+  --selection-background-disabled: #e4e2d8;
+  --selection-active-line: #f0eee3;
+  --selection-active-line-gutter: #e6e3d5;
+  --selection-active-line-disabled: #e8e6dc;
+  --selection-active-line-gutter-disabled: #dedbcf;
+  --caret: #2f6b4f;
+
+  /* text */
+  --text-primary: #26231c;
+  --text-nav: #c9c4b4;
+  --text-secondary-rgb: 111, 106, 94;
+  --text-secondary: #6f6a5e;
+  --text-brand-secondary: #7d9a6a;
+  --text-brand: #567d46;
+  --text-inverted: #f7f5ef;
+  --text-disabled: #a09b8e;
+  --text-link: #2f6b4f;
+  --text-drop: #567d46;
+  --text-critical: #9c352d;
+  --text-warning: #8a6410;
+  --text-gutter: #b3ada0;
+  --text-gutter-active: #6f6a5e;
+  --text-success: #2c6647;
+
+  /* code highlighting (paper-friendly, warm) */
+  --text-c-comment: #8f897a;
+  --text-c-monospace: #26231c;
+  --text-c-math-delim: #6f6a5e;
+  --text-c-math-op: #6f6a5e;
+  --text-c-list-marker: #567d46;
+  --text-c-escape: #b0433a;
+  --text-c-keyword: #9a4a7a;
+  --text-c-null: #9a4a7a;
+  --text-c-atom: #9a4a7a;
+  --text-c-bool: #9a4a7a;
+  --text-c-number: #8a5a2a;
+  --text-c-string: #7a6426;
+  --text-c-func: #2f6b4f;
+  --text-c-interpolated: #b0433a;
+
+  /* surfaces */
+  --layer-1: #fbfaf6;
+  --layer-2: #f3f1ea;
+  --layer-3: #ffffff;
+  --layer-1-80: #fbfaf6cc;
+  --layer-2-80: #f3f1eacc;
+  --layer-inverted-1: #26251f;
+  --layer-inverted-3: #38362e;
+  --layer-control: #e9e6dc;
+  --layer-control-thumb: #fbfaf6;
+  --layer-overlay: #1c1a158f;
+  --layer-dropzone: #eef2e9;
+  --layer-comment: #fff8e3;
+  --layer-deletion: #a13a30;
+  --layer-insertion: #337052;
+
+  /* borders */
+  --border-primary-muted: #d5e4da;
+  --border-primary: #b7d3c2;
+  --border-secondary-rgb: 216, 211, 198;
+  --border-secondary: #d8d3c6;
+  --border-panel: 1px solid #d8d3c6;
+  --border-toolbar-button: #c8c3b4;
+  --border-critical: #e3c0ba;
+  --border-modal: #c3bdb0;
+  --border-disabled: #d8d3c680;
+  --border-input: #b5afa1;
+  --border-active-nav: 1px solid #2f6b4f;
+  --border-focus: #2f6b4f66;
+  --brand-primary: #567d46;
+  --border-brand: #a9c39a;
+  --border-success: #7fb695;
+  --border-warning: #d1b25e;
+
+  /* effects: flat. Borders and surface contrast do the separating. */
+  --effect-shadow-1: none;
+  --effect-shadow-page: none;
+  --effect-shadow-2: none;
+  --effect-shadow-modal: none;
+  --effect-shadow-menu: none;
+
+  /* project thumbnails */
+  --project-icon-gradient: linear-gradient(155deg, #567d46 0%, #2f6b4f 100%);
+  --project-icon-gradient-thumb: linear-gradient(200deg, #567d46 0%, #2f6b4f00 65%);
+  --project-icon-border-thumb: #d5e4da;
+  --project-icon-corner-thumb: #cfd8b8;
+
+  /* toasts */
+  --toast-background: #fbfaf6;
+  --toast-background-shaded: #edebe1;
+  --toast-border: #d8d3c6;
+
+  --presentation-green: #2f6b4f;
+  --text-dark: #26231c;
+  --blend-mode-comment: normal;
+}
+
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --text-light: #1d1b17;
+  --text-dark: #ece8dd;
+
+  --action-primary: #5e9a78;
+  --action-primary-selected: #5e9a78;
+  --action-primary-hover: #6fa987;
+  --action-primary-hover-transparent: #6fa98726;
+  --action-primary-active: #4c8666;
+  --action-primary-active-transparent: #4c866659;
+  --action-primary-disabled: #5e9a7866;
+  --action-brand: #7fa060;
+  --action-brand-hover: #8eb070;
+  --action-brand-active: #6e8e51;
+  --action-brand-disabled: #7fa06066;
+  --action-secondary-plain: #262420;
+  --action-secondary-shaded: #302d27;
+  --action-secondary-hover: #3a372f;
+  --action-secondary-active: #454135;
+  --action-secondary-disabled: #302d2780;
+  --action-upsale: #6f8e52;
+  --action-upsale-shaded: #2e3527;
+  --action-upsale-hover: #3c4630;
+  --action-upsale-active: #4a5639;
+  --action-critical: #c9705f;
+  --action-critical-hover: #d68171;
+  --action-critical-active: #b35e4e;
+  --action-critical-disabled: #c9705f66;
+  --action-warning: #c99f4a;
+
+  --selection-background: #33453a;
+  --selection-background-disabled: #35332c;
+  --selection-active-line: #262420;
+  --selection-active-line-gutter: #302d27;
+  --selection-active-line-disabled: #262420;
+  --selection-active-line-gutter-disabled: #302d27;
+  --caret: #5e9a78;
+
+  --text-primary: #ece8dd;
+  --text-nav: #a8a396;
+  --text-secondary-rgb: 157, 151, 137;
+  --text-secondary: #9d9789;
+  --text-brand-secondary: #9ab380;
+  --text-brand: #8aa871;
+  --text-inverted: #1d1b17;
+  --text-disabled: #6d685d;
+  --text-link: #7fb695;
+  --text-drop: #8aa871;
+  --text-critical: #d98d7e;
+  --text-warning: #dbb96a;
+  --text-gutter: #57534a;
+  --text-gutter-active: #9d9789;
+  --text-success: #8cc5a2;
+
+  --text-c-comment: #8d897c;
+  --text-c-monospace: #ece8dd;
+  --text-c-math-delim: #9d9789;
+  --text-c-math-op: #9d9789;
+  --text-c-list-marker: #8aa871;
+  --text-c-escape: #d98d7e;
+  --text-c-keyword: #c98ab4;
+  --text-c-null: #c98ab4;
+  --text-c-atom: #c98ab4;
+  --text-c-bool: #c98ab4;
+  --text-c-number: #d19a5e;
+  --text-c-string: #c2ad74;
+  --text-c-func: #7fb695;
+  --text-c-interpolated: #d98d7e;
+
+  --layer-1: #262420;
+  --layer-2: #1c1a16;
+  --layer-3: #302d27;
+  --layer-1-80: #262420cc;
+  --layer-2-80: #1c1a16cc;
+  --layer-inverted-1: #f3f1ea;
+  --layer-inverted-3: #e2dfd2;
+  --layer-control: #35322b;
+  --layer-control-thumb: #454135;
+  --layer-overlay: #0e0d0bb0;
+  --layer-dropzone: #262e24;
+  --layer-comment: #33301f;
+  --layer-deletion: #b35e4e;
+  --layer-insertion: #5e9a78;
+
+  --border-primary-muted: #3c4639;
+  --border-primary: #4c6b56;
+  --border-secondary-rgb: 69, 65, 53;
+  --border-secondary: #454135;
+  --border-panel: 1px solid #454135;
+  --border-toolbar-button: #4a463c;
+  --border-critical: #5a3730;
+  --border-modal: #3e3b31;
+  --border-disabled: #45413580;
+  --border-input: #57534a;
+  --border-active-nav: 1px solid #5e9a78;
+  --border-focus: #5e9a7880;
+  --brand-primary: #7fa060;
+  --border-brand: #556645;
+  --border-success: #4c8666;
+  --border-warning: #8a6f33;
+
+  --project-icon-gradient: linear-gradient(155deg, #55744a 0%, #3b5a48 100%);
+  --project-icon-gradient-thumb: linear-gradient(200deg, #55744a 0%, #3b5a4800 65%);
+  --project-icon-border-thumb: #3c4639;
+  --project-icon-corner-thumb: #45503a;
+
+  --toast-background: #262420;
+  --toast-background-shaded: #302d27;
+  --toast-border: #454135;
+
+  --text-dark: #ece8dd;
+  --blend-mode-comment: normal;
+}
+
+/* ---- START 2023 (dark, neon-pink accent) -------------------------------- */
+:root[data-theme=start23] {
+  color-scheme: dark;
+  --text-light: #101014;
+  --text-dark: #e8e8f0;
+
+  --action-primary: #e8508a;
+  --action-primary-selected: #e8508a;
+  --action-primary-hover: #ef6b9e;
+  --action-primary-hover-transparent: #ef6b9e26;
+  --action-primary-active: #c93d73;
+  --action-primary-active-transparent: #c93d7359;
+  --action-primary-disabled: #e8508a66;
+  --action-brand: #e8508a;
+  --action-brand-hover: #ef6b9e;
+  --action-brand-active: #c93d73;
+  --action-brand-disabled: #e8508a66;
+  --action-secondary-plain: #1a1a22;
+  --action-secondary-shaded: #22222e;
+  --action-secondary-hover: #2c2c3a;
+  --action-secondary-active: #363648;
+  --action-secondary-disabled: #22222e80;
+  --action-upsale: #a855f7;
+  --action-upsale-shaded: #2a1f3a;
+  --action-upsale-hover: #352748;
+  --action-upsale-active: #402f56;
+  --action-critical: #ef5c5c;
+  --action-critical-hover: #f47070;
+  --action-critical-active: #d44848;
+  --action-critical-disabled: #ef5c5c66;
+  --action-warning: #f0a040;
+
+  --selection-background: #3d1f33;
+  --selection-background-disabled: #2a2a36;
+  --selection-active-line: #18181f;
+  --selection-active-line-gutter: #22222e;
+  --selection-active-line-disabled: #18181f;
+  --selection-active-line-gutter-disabled: #22222e;
+  --caret: #e8508a;
+
+  --text-primary: #e8e8f0;
+  --text-nav: #8080a0;
+  --text-secondary-rgb: 140, 140, 170;
+  --text-secondary: #8c8caa;
+  --text-brand-secondary: #e8508a;
+  --text-brand: #e8508a;
+  --text-inverted: #101014;
+  --text-disabled: #55556a;
+  --text-link: #e8508a;
+  --text-drop: #e8508a;
+  --text-critical: #ef7a7a;
+  --text-warning: #f0b060;
+  --text-gutter: #44445a;
+  --text-gutter-active: #8c8caa;
+  --text-success: #60c09a;
+
+  --text-c-comment: #6a6a85;
+  --text-c-monospace: #e8e8f0;
+  --text-c-math-delim: #8c8caa;
+  --text-c-math-op: #8c8caa;
+  --text-c-list-marker: #e8508a;
+  --text-c-escape: #ef7a7a;
+  --text-c-keyword: #c090f0;
+  --text-c-null: #c090f0;
+  --text-c-atom: #c090f0;
+  --text-c-bool: #c090f0;
+  --text-c-number: #f0a060;
+  --text-c-string: #d0b060;
+  --text-c-func: #80d0c0;
+  --text-c-interpolated: #ef7a7a;
+
+  --layer-1: #14141c;
+  --layer-2: #101014;
+  --layer-3: #1e1e28;
+  --layer-1-80: #14141ccc;
+  --layer-2-80: #101014cc;
+  --layer-inverted-1: #e8e8f0;
+  --layer-inverted-3: #d0d0e0;
+  --layer-control: #22222e;
+  --layer-control-thumb: #363648;
+  --layer-overlay: #05050ab0;
+  --layer-dropzone: #1e1e30;
+  --layer-comment: #2a2015;
+  --layer-deletion: #8b2020;
+  --layer-insertion: #206040;
+
+  --border-primary-muted: #3a2040;
+  --border-primary: #5a2a50;
+  --border-secondary-rgb: 48, 48, 64;
+  --border-secondary: #303040;
+  --border-panel: 1px solid #303040;
+  --border-toolbar-button: #3a3a50;
+  --border-critical: #602020;
+  --border-modal: #2c2c40;
+  --border-disabled: #30304080;
+  --border-input: #44445a;
+  --border-active-nav: 1px solid #e8508a;
+  --border-focus: #e8508a80;
+  --brand-primary: #e8508a;
+  --border-brand: #602050;
+  --border-success: #306050;
+  --border-warning: #806020;
+
+  --project-icon-gradient: linear-gradient(155deg, #c03070 0%, #801050 100%);
+  --project-icon-gradient-thumb: linear-gradient(200deg, #c03070 0%, #80105000 65%);
+  --project-icon-border-thumb: #3a2040;
+  --project-icon-corner-thumb: #3a1050;
+
+  --toast-background: #14141c;
+  --toast-background-shaded: #1e1e28;
+  --toast-border: #303040;
+
+  --text-dark: #e8e8f0;
+  --blend-mode-comment: normal;
+}
+
+/* ---- TU Berlin (light, red accent) -------------------------------------- */
+:root[data-theme=tub] {
+  color-scheme: light;
+  --text-light: #f6f6f4;
+  --text-dark: #1a1a1a;
+
+  --action-primary: #c8102e;
+  --action-primary-selected: #c8102e;
+  --action-primary-hover: #a80d26;
+  --action-primary-hover-transparent: #a80d261a;
+  --action-primary-active: #870b1e;
+  --action-primary-active-transparent: #870b1e4d;
+  --action-primary-disabled: #c8102e66;
+  --action-brand: #c8102e;
+  --action-brand-hover: #a80d26;
+  --action-brand-active: #870b1e;
+  --action-brand-disabled: #c8102e66;
+  --action-secondary-plain: #f6f6f4;
+  --action-secondary-shaded: #ebebeb;
+  --action-secondary-hover: #e0e0e0;
+  --action-secondary-active: #d4d4d4;
+  --action-secondary-disabled: #ebebeb80;
+  --action-upsale: #8b0000;
+  --action-upsale-shaded: #f5e6e6;
+  --action-upsale-hover: #e8cccc;
+  --action-upsale-active: #dab3b3;
+  --action-critical: #c8102e;
+  --action-critical-hover: #a80d26;
+  --action-critical-active: #870b1e;
+  --action-critical-disabled: #c8102e66;
+  --action-warning: #9a6800;
+
+  --selection-background: #f5d0d6;
+  --selection-background-disabled: #e8e8e8;
+  --selection-active-line: #fafafa;
+  --selection-active-line-gutter: #f0f0f0;
+  --selection-active-line-disabled: #f4f4f4;
+  --selection-active-line-gutter-disabled: #ececec;
+  --caret: #c8102e;
+
+  --text-primary: #1a1a1a;
+  --text-nav: #c0c0c0;
+  --text-secondary-rgb: 100, 100, 100;
+  --text-secondary: #646464;
+  --text-brand-secondary: #e05070;
+  --text-brand: #c8102e;
+  --text-inverted: #f6f6f4;
+  --text-disabled: #a0a0a0;
+  --text-link: #c8102e;
+  --text-drop: #c8102e;
+  --text-critical: #a00020;
+  --text-warning: #8a6400;
+  --text-gutter: #b0b0b0;
+  --text-gutter-active: #646464;
+  --text-success: #2a7a4a;
+
+  --text-c-comment: #808080;
+  --text-c-monospace: #1a1a1a;
+  --text-c-math-delim: #646464;
+  --text-c-math-op: #646464;
+  --text-c-list-marker: #c8102e;
+  --text-c-escape: #870b1e;
+  --text-c-keyword: #9a1050;
+  --text-c-null: #9a1050;
+  --text-c-atom: #9a1050;
+  --text-c-bool: #9a1050;
+  --text-c-number: #8a4a1a;
+  --text-c-string: #7a5820;
+  --text-c-func: #c8102e;
+  --text-c-interpolated: #870b1e;
+
+  --layer-1: #fafafa;
+  --layer-2: #f0f0ee;
+  --layer-3: #ffffff;
+  --layer-1-80: #fafafacc;
+  --layer-2-80: #f0f0eecc;
+  --layer-inverted-1: #1a1a1a;
+  --layer-inverted-3: #333333;
+  --layer-control: #e4e4e4;
+  --layer-control-thumb: #fafafa;
+  --layer-overlay: #1a1a1a8f;
+  --layer-dropzone: #faeaec;
+  --layer-comment: #fff8f0;
+  --layer-deletion: #a01020;
+  --layer-insertion: #2a7a4a;
+
+  --border-primary-muted: #f0c0c8;
+  --border-primary: #e09098;
+  --border-secondary-rgb: 212, 212, 212;
+  --border-secondary: #d4d4d4;
+  --border-panel: 1px solid #d4d4d4;
+  --border-toolbar-button: #c4c4c4;
+  --border-critical: #f0b0b8;
+  --border-modal: #c0c0c0;
+  --border-disabled: #d4d4d480;
+  --border-input: #b0b0b0;
+  --border-active-nav: 1px solid #c8102e;
+  --border-focus: #c8102e66;
+  --brand-primary: #c8102e;
+  --border-brand: #f0a0b0;
+  --border-success: #80c0a0;
+  --border-warning: #d0b060;
+
+  --project-icon-gradient: linear-gradient(155deg, #c8102e 0%, #870b1e 100%);
+  --project-icon-gradient-thumb: linear-gradient(200deg, #c8102e 0%, #870b1e00 65%);
+  --project-icon-border-thumb: #f0c0c8;
+  --project-icon-corner-thumb: #e8c0c8;
+
+  --toast-background: #fafafa;
+  --toast-background-shaded: #ebebeb;
+  --toast-border: #d4d4d4;
+
+  --presentation-green: #c8102e;
+  --text-dark: #1a1a1a;
+  --blend-mode-comment: normal;
+}
+
+/* ---- Ubuntu (dark aubergine, orange accent) ----------------------------- */
+:root[data-theme=ubuntu] {
+  color-scheme: dark;
+  --text-light: #2c001e;
+  --text-dark: #f0ede8;
+
+  --action-primary: #e95420;
+  --action-primary-selected: #e95420;
+  --action-primary-hover: #f06030;
+  --action-primary-hover-transparent: #f0603026;
+  --action-primary-active: #c94010;
+  --action-primary-active-transparent: #c9401059;
+  --action-primary-disabled: #e9542066;
+  --action-brand: #e95420;
+  --action-brand-hover: #f06030;
+  --action-brand-active: #c94010;
+  --action-brand-disabled: #e9542066;
+  --action-secondary-plain: #3a0026;
+  --action-secondary-shaded: #48002e;
+  --action-secondary-hover: #580038;
+  --action-secondary-active: #680042;
+  --action-secondary-disabled: #48002e80;
+  --action-upsale: #77216f;
+  --action-upsale-shaded: #3a0030;
+  --action-upsale-hover: #4a0040;
+  --action-upsale-active: #5a0050;
+  --action-critical: #ef5050;
+  --action-critical-hover: #f46060;
+  --action-critical-active: #d44040;
+  --action-critical-disabled: #ef505066;
+  --action-warning: #e09040;
+
+  --selection-background: #5a2010;
+  --selection-background-disabled: #3a2a20;
+  --selection-active-line: #350022;
+  --selection-active-line-gutter: #40002a;
+  --selection-active-line-disabled: #350022;
+  --selection-active-line-gutter-disabled: #40002a;
+  --caret: #e95420;
+
+  --text-primary: #f0ede8;
+  --text-nav: #9070a0;
+  --text-secondary-rgb: 180, 150, 170;
+  --text-secondary: #b496aa;
+  --text-brand-secondary: #e95420;
+  --text-brand: #e95420;
+  --text-inverted: #2c001e;
+  --text-disabled: #704060;
+  --text-link: #e95420;
+  --text-drop: #e95420;
+  --text-critical: #f07070;
+  --text-warning: #e0a060;
+  --text-gutter: #5a3050;
+  --text-gutter-active: #b496aa;
+  --text-success: #60c090;
+
+  --text-c-comment: #806080;
+  --text-c-monospace: #f0ede8;
+  --text-c-math-delim: #b496aa;
+  --text-c-math-op: #b496aa;
+  --text-c-list-marker: #e95420;
+  --text-c-escape: #f07070;
+  --text-c-keyword: #c060c0;
+  --text-c-null: #c060c0;
+  --text-c-atom: #c060c0;
+  --text-c-bool: #c060c0;
+  --text-c-number: #e09060;
+  --text-c-string: #c0a060;
+  --text-c-func: #80c0a0;
+  --text-c-interpolated: #f07070;
+
+  --layer-1: #38001e;
+  --layer-2: #2c001e;
+  --layer-3: #480028;
+  --layer-1-80: #38001ecc;
+  --layer-2-80: #2c001ecc;
+  --layer-inverted-1: #f0ede8;
+  --layer-inverted-3: #e0ddd8;
+  --layer-control: #480028;
+  --layer-control-thumb: #680042;
+  --layer-overlay: #1a000fb0;
+  --layer-dropzone: #3a1020;
+  --layer-comment: #3a1a00;
+  --layer-deletion: #8b2010;
+  --layer-insertion: #205a30;
+
+  --border-primary-muted: #5a1030;
+  --border-primary: #782040;
+  --border-secondary-rgb: 80, 20, 60;
+  --border-secondary: #50143c;
+  --border-panel: 1px solid #50143c;
+  --border-toolbar-button: #602040;
+  --border-critical: #682020;
+  --border-modal: #4a1030;
+  --border-disabled: #50143c80;
+  --border-input: #702050;
+  --border-active-nav: 1px solid #e95420;
+  --border-focus: #e9542080;
+  --brand-primary: #e95420;
+  --border-brand: #783020;
+  --border-success: #306040;
+  --border-warning: #806020;
+
+  --project-icon-gradient: linear-gradient(155deg, #e95420 0%, #c04010 100%);
+  --project-icon-gradient-thumb: linear-gradient(200deg, #e95420 0%, #c0401000 65%);
+  --project-icon-border-thumb: #5a1030;
+  --project-icon-corner-thumb: #5a1540;
+
+  --toast-background: #38001e;
+  --toast-background-shaded: #480028;
+  --toast-border: #50143c;
+
+  --text-dark: #f0ede8;
+  --blend-mode-comment: normal;
+}
+
+/* The app shell stores the user's choice in localStorage("global-settings")
+   and sets data-theme on <html>; "system" defers to the OS. */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme=system] {
+    color-scheme: dark;
+  }
+
+  :root[data-theme=system] body {
+    background-color: var(--layer-2);
+  }
+}
+
+/* ---------- 2. Base ------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+input,
+select,
+textarea,
+button {
+  box-sizing: border-box;
+}
+
+img,
+svg,
+video,
+canvas,
+audio,
+iframe,
+embed,
+object {
+  max-width: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--text-primary);
+  background: var(--layer-2);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: 28px;
+  font-weight: 650;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 650;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--text-link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+code,
+kbd,
+.mono,
+.font-mono {
+  font-family: var(--monospace);
+  font-size: 12px;
+}
+
+/* an <a class="btn"> is just a wrapper for a <button> in old markup */
+.btn {
+  display: inline-block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 1px;
+}
+
+::selection {
+  background: var(--selection-background);
+}
+
+/* ---------- 3. Auth pages (sign in, verify, consent) ---------------------- */
+/* A quiet page: paper background, a deep pine rail on the left carrying the
+   wordmark, and the form centred on the sheet. No decorative canvases. */
+body.signin {
+  background: var(--layer-2);
+}
+
+#app {
+  display: grid;
+  grid-template: "sidebar infobar" 40px "sidebar sheet" minmax(min-content, 1fr) / 64px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+#sidebar {
+  grid-area: sidebar;
+}
+
+#sidebar a {
+  display: block;
+  color: inherit;
+}
+
+#sidebar svg {
+  display: block;
+}
+
+#sheet {
+  grid-area: sheet;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0 24px 32px;
+  background: var(--layer-1);
+}
+
+#top-bar {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.back img {
+  display: block;
+}
+
+#target {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 400px;
+}
+
+#target h1 {
+  margin-bottom: 2px;
+}
+
+#target>p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+#target a:not(.button) {
+  color: var(--text-link);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+#target a:not(.button):hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  #app {
+    grid-template-columns: 100%;
+    grid-template-areas: "infobar" "sheet";
+  }
+
+  #sidebar {
+    display: none;
+  }
+
+  #sheet {
+    padding: 72px 16px 0;
+  }
+
+  #top-bar {
+    left: 12px;
+  }
+}
+
+/* ---------- 4. Fields ------------------------------------------------------ */
+#target form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+/* 4a. Floating label — <div class="field"><input><label></label></div>
+   Exactly typst.app's technique (the label scales up on focus/fill).
+   Scoped to div.field on purpose: <label class="field"> (pattern 4b
+   below) must not be pulled into this fixed-height clipping box — the
+   unscoped selector used to eclipse the stacked labels on the setup
+   wizard and admin console while typing. */
+#target div.field {
+  position: relative;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 0;
+  background: var(--layer-2);
+  border: 1px solid var(--border-input);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+#target div.field label {
+  position: absolute;
+  top: 14px;
+  left: 11px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 0 0;
+  transition: transform .15s ease-out;
+}
+
+#target div.field.has-text label,
+#target div.field input:focus+label {
+  transform: translateY(-7px) scale(.8);
+}
+
+#target div.field input {
+  width: 100%;
+  height: 100%;
+  padding: 21px 10px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+#target div.field:focus-within {
+  border-color: var(--action-primary);
+  box-shadow: none;
+}
+
+.inconspicuous {
+  position: absolute;
+  top: -9999px;
+  left: -9999px;
+}
+
+/* 4b. Stacked label — <label class="field"><span>Label</span><input></label>
+   Used by the setup wizard, the reset page and the admin console. */
+label.field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+label.field>span {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+
+input[type=text],
+input[type=email],
+input[type=password],
+input[type=number],
+input[type=search],
+input[type=url],
+input:not([type]),
+select {
+  box-sizing: border-box;
+  height: 32px;
+  line-height: 30px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--layer-1);
+  border: 1px solid var(--border-input);
+  border-radius: 4px;
+  outline: none;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--layer-1);
+  border: 1px solid var(--border-input);
+  border-radius: 4px;
+  outline: none;
+}
+
+label.field>input {
+  height: 38px;
+  line-height: 36px;
+  padding: 0 11px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-disabled);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--action-primary);
+  box-shadow: none;
+}
+
+input:disabled,
+select:disabled {
+  color: var(--text-disabled);
+  border-color: var(--border-disabled);
+}
+
+/* ---------- 5. Buttons ----------------------------------------------------- */
+/* Engine-shell buttons only (docs/consent/app templates); the React app
+   styles its own buttons via component classes. */
+.card button,
+.btn,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  height: 44px;
+  padding-inline: 20px;
+  color: var(--text-primary);
+  background: var(--action-secondary-shaded);
+  border: 1px solid var(--border-toolbar-button);
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+}
+
+.card button:hover,
+.btn:hover,
+.button:hover {
+  background: var(--action-secondary-hover);
+  text-decoration: none;
+}
+
+.card button:active,
+.btn:active,
+.button:active {
+  background: var(--action-secondary-active);
+}
+
+.card button:focus-visible,
+.btn:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 1px;
+}
+
+.card button:disabled,
+.btn:disabled,
+.button[aria-disabled=true] {
+  background: var(--action-secondary-disabled);
+  color: var(--text-disabled);
+  border-color: var(--border-disabled);
+  cursor: default;
+}
+
+button.primary,
+.button.primary {
+  color: var(--text-inverted);
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+}
+
+button.primary:hover,
+.button.primary:hover {
+  background: var(--action-primary-hover);
+  border-color: var(--action-primary-hover);
+}
+
+button.primary:active,
+.button.primary:active {
+  background: var(--action-primary-active);
+  border-color: var(--action-primary-active);
+}
+
+button.primary:disabled,
+.button.primary[aria-disabled=true] {
+  background: var(--action-primary-disabled);
+  border-color: transparent;
+  color: var(--text-inverted);
+}
+
+button.danger,
+.button.danger {
+  color: var(--text-inverted);
+  background: var(--action-critical);
+  border-color: var(--action-critical);
+}
+
+button.danger:hover,
+.button.danger:hover {
+  background: var(--action-critical-hover);
+  border-color: var(--action-critical-hover);
+}
+
+button.compact,
+.button.compact,
+button.small,
+.button.small {
+  height: 32px;
+  padding-inline: 12px;
+  font-size: 12px;
+}
+
+button.link {
+  height: auto;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 13px;
+  border-radius: 0;
+}
+
+button.link:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.submit-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 32px;
+}
+
+.submit-row>* {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .submit-row {
+    gap: 8px;
+  }
+}
+
+/* Shared keyboard/accessibility contract */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--action-primary) !important;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- 6. Status messages -------------------------------------------- */
+.status,
+.msg {
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+
+.status.error,
+.msg.error {
+  background: var(--action-critical-transparent, #b0433a14);
+  border-color: var(--action-critical);
+  color: var(--text-critical);
+}
+
+.status.success,
+.msg.ok,
+.msg.success {
+  background: var(--action-upsale-hover-transparent, #567d461a);
+  border-color: var(--border-success);
+  color: var(--text-success);
+}
+
+.status.info,
+.msg.info {
+  background: var(--action-primary-hover-transparent);
+  border-color: var(--border-primary);
+  color: var(--text-primary);
+}
+
+.status a,
+.msg a {
+  color: var(--text-link);
+}
+
+/* ---------- 7. Cards & the admin shell ------------------------------------ */
+.center {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+}
+
+.card {
+  background: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 28px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.card.wide {
+  max-width: 980px;
+}
+
+.card h1 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+
+.muted {
+  color: var(--text-secondary);
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.row.end {
+  justify-content: flex-end;
+}
+
+.grow {
+  flex: 1;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--border-secondary);
+  margin: 20px 0;
+}
+
+.topbar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  background: var(--layer-1);
+  border-bottom: 1px solid var(--border-secondary);
+}
+
+.topbar .brand {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar .spacer {
+  flex: 1;
+}
+
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+.panel {
+  background: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  border-radius: 4px;
+  padding: 16px;
+}
+
+.kpi-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.kpi-bar .kpi-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.kpi-bar .kpi-item b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.kpi-bar .kpi-sep {
+  color: var(--border-secondary);
+  user-select: none;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.tabs button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text-secondary);
+}
+
+.tabs button:hover {
+  background: var(--action-secondary-hover);
+  color: var(--text-primary);
+}
+
+.tabs button[aria-selected=true] {
+  background: var(--action-secondary-shaded);
+  border-color: var(--border-toolbar-button);
+  color: var(--text-primary);
+}
+
+.search {
+  max-width: 280px;
+}
+
+.spreadsheet-wrap {
+  background: var(--layer-1);
+  border: 1px solid var(--border-secondary);
+  border-radius: 4px;
+  overflow-x: auto;
+}
+
+.spreadsheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.spreadsheet thead th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--layer-2);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-secondary);
+  border-right: 1px solid var(--border-secondary);
+  white-space: nowrap;
+}
+
+.spreadsheet thead th:last-child {
+  border-right: none;
+}
+
+.spreadsheet tbody td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-secondary);
+  border-right: 1px solid var(--border-secondary);
+}
+
+.spreadsheet tbody td:last-child {
+  border-right: none;
+}
+
+.spreadsheet tbody tr:hover {
+  background: var(--layer-2);
+}
+
+.spreadsheet tbody .num-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.spreadsheet .mono-cell {
+  font-family: var(--monospace);
+  font-size: 11.5px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--border-secondary);
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.badge.ok {
+  color: var(--text-success);
+  border-color: var(--border-success);
+}
+
+.badge.warn {
+  color: var(--text-warning);
+  border-color: var(--border-warning);
+}
+
+.badge.danger {
+  color: var(--text-critical);
+  border-color: var(--border-critical);
+}
+
+.badge.brand {
+  color: var(--text-inverted);
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--layer-overlay);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+}
+
+.modal-dialog {
+  background: var(--layer-1);
+  border: 1px solid var(--border-modal);
+  border-radius: 4px;
+  width: 100%;
+  max-width: 540px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  position: relative;
+}
+
+.modal-dialog h2 {
+  margin-top: 0;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  height: auto;
+  padding: 4px;
+  background: transparent;
+  border: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: var(--action-secondary-hover);
+  border-radius: 4px;
+}
+
+/* avatars: flat circles, initials on the project gradient */
+.avatar-circle {
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+  background: var(--layer-3);
+  border: 1px solid var(--border-secondary);
+}
+
+.avatar-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  background: var(--layer-2);
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+.avatar-preview-wrap .avatar-circle {
+  width: 56px;
+  height: 56px;
+}
+
+/* ---------- 7b. App shell & unified nav rail --------------------------------
+   ONE rail design everywhere: editor, dashboard, admin console, error and
+   auth bands. Markup is templated — React: src/components/Rail.tsx,
+   server: packages/backend/src/rail-template.mjs — never hand-roll these
+   classes or copy the CSS elsewhere.
+   Geometry mirrors typst.app's frozen navbar (_navbar_f0374_1 in the
+   captured bundle): a 64px rail, 64×64 hit areas with a 42px rounded
+   hover square, theme tokens throughout. */
+/* The app shell grid lives in the frontend's AppShell.css (src/components/)
+   and is shared by dashboard, editor, admin and settings. */
+
+.typst-editor-sidebar-rail {
+  width: 64px;
+  height: 100%;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0 0;
+  background: var(--layer-3);
+  border-right: 1px solid var(--border-secondary);
+  color: var(--text-secondary);
+  user-select: none;
+  z-index: 20;
+}
+
+.rail-top,
+.rail-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.rail-top {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.rail-top::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-bottom {
+  flex-shrink: 0;
+}
+
+.rail-divider {
+  width: 32px;
+  height: 1px;
+  background: var(--border-secondary);
+  margin: 6px 0 10px;
+  flex-shrink: 0;
+}
+
+.rail-spacer {
+  flex: 1;
+}
+
+.rail-btn {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.rail-btn::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  z-index: 0;
+  transition: background-color 120ms ease;
+}
+
+.rail-btn>* {
+  position: relative;
+  z-index: 1;
+}
+
+.rail-btn-badges {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.rail-btn-badge {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 1.5px var(--layer-2, #f4f5f7);
+}
+
+.rail-btn-badge-error {
+  background: var(--action-critical, #d93025);
+  color: #ffffff;
+}
+
+.rail-btn-badge-warning {
+  background: #f5b700;
+  color: #1e1f24;
+}
+
+.rail-btn>svg,
+.rail-btn>img {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.rail-btn:not(:disabled):hover {
+  color: var(--text-primary);
+}
+
+.rail-btn:not(:disabled):hover::before {
+  background: var(--action-secondary-hover);
+}
+
+.rail-btn.is-selected::before,
+.rail-btn[aria-selected="true"]::before,
+.rail-btn:active::before {
+  background: var(--action-secondary-active);
+}
+
+.rail-btn>.typst-avatar,
+.rail-avatar {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.rail-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.rail-logo {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 0 16px;
+  margin-top: auto;
+  flex-shrink: 0;
+  color: var(--action-primary);
+}
+
+.rail-logo a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
+  transition: transform 150ms ease;
+}
+
+.rail-logo a:hover {
+  transform: translateY(-2px);
+}
+
+.rail-logo a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.rail-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  background: var(--action-primary-hover-transparent);
+}
+
+.rail-logo-mark svg { width: 24px; height: 24px; }
+.rail-inverted .rail-logo { color: var(--text-inverted); }
+
+/* Inverted variant: the dark brand band behind the auth pages' wordmark. */
+.rail-inverted {
+  background: var(--layer-inverted-1);
+  border-right-color: transparent;
+  color: var(--text-inverted);
+}
+
+/* ---------- 8. Aliases ----------------------------------------------------- */
+/* Older markup used generic names; map them onto this file's tokens so a
+   single token change updates every page. */
+:root {
+  --bg: var(--layer-2);
+  --card: var(--layer-1);
+  --text: var(--text-primary);
+  --border: var(--border-secondary);
+  --layer: var(--layer-2);
+  --brand: var(--action-primary);
+  --brand-hover: var(--action-primary-hover);
+  --danger: var(--text-critical);
+  --danger-bg: #b0433a14;
+  --ok: var(--text-success);
+  --warn: var(--text-warning);
+  --radius: 4px;
+  --shadow: none;
+  /* the status colours have no dedicated token pair; mirror an 8% alpha */
+  --action-critical-transparent: #b0433a14;
+  --action-upsale-hover-transparent: #567d461a;
+}
+
+/* ---------- Shared server-rendered card pages ---------- */
+body.typst-card-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  font-family: var(--font-ui);
+  background: var(--layer-2, #f3f1ea);
+  color: var(--text-primary, #26231c);
+}
+
+.typst-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--layer-1, #fbfaf6);
+  border: 1px solid var(--border-secondary, #d8d3c6);
+  border-radius: 4px;
+  padding: 32px;
+  box-sizing: border-box;
+}
+
+.typst-card--centered {
+  text-align: center;
+}
+
+.typst-card h1 {
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+
+.typst-card p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary, #6f6a5e);
+  margin: 0 0 20px;
+}
+
+.typst-card-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 16px;
+  font-size: 24px;
+  font-weight: 700;
+  background: var(--action-upsale-shaded, #e7efdd);
+  color: var(--text-success, #2c6647);
+}
+
+.typst-card-btn {
+  display: inline-block;
+  border: 1px solid var(--action-primary, #2f6b4f);
+  border-radius: 4px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--action-primary, #2f6b4f);
+  color: var(--text-light, #f7f5ef);
+  text-decoration: none;
+}
+
+.typst-card-err {
+  color: #9c352d;
+  font-size: 13px;
+  margin-top: 12px;
+}

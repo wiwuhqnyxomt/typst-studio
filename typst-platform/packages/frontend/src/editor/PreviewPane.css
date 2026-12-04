@@ -1,0 +1,278 @@
+/* Typst Preview Pane - Extracted from _preview_1jb8i_* */
+.typst-preview-pane {
+  flex: 1;
+  height: 100%;
+  background-color: var(--action-secondary-shaded);
+  border-left: 1px solid var(--border-secondary); /* divider against the editor column */
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.preview-toolbar {
+  position: relative;
+  height: 36px;
+  background-color: var(--layer-1);
+  border-bottom: 1px solid var(--border-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* Zoom +/-/percentage group. Heights/padding/hover come from Controls.css
+   (typst-ctl); only the grouping chrome lives here. */
+.preview-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--ctl-h);
+  background-color: var(--action-secondary-shaded);
+  border: 1px solid var(--border-toolbar-button);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.preview-zoom-controls .typst-ctl-icon {
+  width: 20px; /* compact +/- squares inside the boxed group */
+}
+
+.preview-popup-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctl-h, 24px);
+  height: var(--ctl-h, 24px);
+  background-color: var(--action-secondary-shaded);
+  border: 1px solid var(--border-toolbar-button);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  transition: all 100ms ease;
+}
+
+.preview-popup-btn:hover {
+  background-color: var(--action-secondary-hover);
+  color: var(--text-primary);
+}
+
+.preview-share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ctl-h, 24px);
+  padding: 0 10px;
+  background-color: var(--layer-1);
+  border: 1px solid var(--border-toolbar-button, #c9cbcf);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 100ms ease;
+}
+
+.preview-share-btn:hover {
+  background-color: var(--action-secondary-hover);
+}
+
+.preview-export-split-btn,
+.preview-present-split-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--ctl-h, 24px);
+  background-color: var(--layer-1);
+  border: 1px solid var(--border-toolbar-button, #c9cbcf);
+  border-radius: 4px;
+  overflow: visible;
+}
+
+.preview-present-split-left,
+.preview-split-left {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 0;
+  border-top-left-radius: 3px;
+  border-bottom-left-radius: 3px;
+  transition: background 100ms ease;
+}
+
+.preview-present-split-left:hover,
+.preview-split-left:hover {
+  background-color: var(--action-secondary-hover);
+}
+
+.preview-split-divider {
+  width: 1px;
+  height: 14px;
+  background-color: var(--border-toolbar-button, #c9cbcf);
+}
+
+.preview-present-split-right,
+.preview-split-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
+  transition: background 100ms ease;
+}
+
+.preview-present-split-right:hover,
+.preview-split-right:hover {
+  background-color: var(--action-secondary-hover);
+  color: var(--text-primary);
+}
+
+/* Dropdowns (the shared typst-menu template in Controls.css; only the
+   trigger-button specifics live here) -------------------------------------- */
+.preview-present-caret {
+  width: 16px; /* slim caret square next to the Present play button */
+}
+.preview-zoom-button,
+.preview-mode-button,
+.preview-export-button {
+  /* typst-ctl supplies height/hover; these are the label specifics
+     (one rule for every label+chevron dropdown button in the toolbar) */
+  min-width: 46px;
+  gap: 4px;
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+}
+.preview-zoom-chevron {
+  color: var(--text-secondary);
+  flex: none;
+}
+
+.preview-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--action-brand);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: typst-spin 0.6s linear infinite;
+}
+
+.preview-canvas-viewport {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 16px;
+  display: flex;
+  justify-content: center;
+}
+
+/* The bundled app's frameWrapper + htmlPreview sheet: a single persistent
+   frame holding the whole compiled document. */
+.preview-frame-wrapper {
+  position: relative;
+  min-height: 100%;
+}
+
+.preview-highlight {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.preview-sheet-frame {
+  width: 100%;
+  height: 100%;
+  min-height: 842px;
+  border: none;
+  background: #ffffff;
+  box-shadow: var(--effect-shadow-page, 0 4px 16px rgba(0, 0, 0, 0.12));
+  border-radius: 2px;
+}
+
+.preview-paper-sheet {
+  background-color: #ffffff;
+  box-shadow: var(--effect-shadow-page);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.preview-paper-sheet svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.preview-empty-sheet {
+  width: 595px;
+  height: 842px;
+  background-color: var(--layer-1);
+  box-shadow: var(--effect-shadow-page);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes typst-skeleton {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ---- Paged preview (the bundled app's default): one canvas per page,
+        rasterized by the core's `render` op into paper sheets. ---- */
+.preview-pages-viewport {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 16px;
+  /* GT _preview_1jb8i_1: reserve the scrollbar gutter so the content width
+     doesn't jump each time the vertical scrollbar appears/disappears. */
+  scrollbar-gutter: stable;
+  /* Focused programmatically after a no-op preview click (the bundled app
+     hands keyboard focus to the preview panel); no visible focus ring. */
+  outline: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.preview-pages-viewport .preview-paper-sheet {
+  flex: none;
+  line-height: 0;
+  /* GT _paperSheet_1jb8i_48. Auto margins center the sheet when it fits, and
+     collapse to 0 when the sheet is wider than the viewport (safe centering) —
+     with plain `align-items: center` an oversized sheet overflows BOTH sides,
+     and the left overflow is unreachable (scrollLeft >= 0 in LTR), which
+     eclipsed the left edge more the further one zoomed in. */
+  margin-inline: auto;
+}
+
+.preview-pages-viewport .preview-paper-sheet canvas {
+  display: block;
+  cursor: text;
+  /* The backing store is rasterized at zoom × devicePixelRatio (display
+     density, like the bundled app); the CSS box stays at zoom × page-pt so
+     HiDPI displays downscale instead of blurring. */
+  width: 100%;
+  height: 100%;
+}
+
+/* .preview-mode-button shares .preview-zoom-button's rule above — the class
+   only marks the mode switcher for scripts/tests. */

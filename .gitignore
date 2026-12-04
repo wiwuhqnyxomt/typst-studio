@@ -1,0 +1,66 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build artifacts
+dist/
+build/
+*.tsbuildinfo
+packages/backend-rs/target/
+typst-platform/packages/backend-rs/target/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Databases and runtime data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.yjs
+*.har
+Typst Data Takeout/
+REVERSE_ENGINEERING.md
+DASHBOARD.md
+FUNCTIONALITY.md
+local-typst/
+local-typst-tw/
+data/
+local-typst/data/
+local-typst/apps/auth/data/
+local-typst/site/
+typst-platform/packages/backend/data/
+
+# Runtime package-mirror tarballs (the editor fetches these into
+# app/preview at runtime; never tracked)
+local-typst/mirrors/app/preview/*.tar.gz
+
+# User takeout and private captures
+*.har
+Typst Data Takeout/
+REVERSE_ENGINEERING.md
+DASHBOARD.md
+FUNCTIONALITY.md
+local-typst/
+local-typst-tw/
+api_yjs_snapshot.bin
+main_typ_recovered.txt
+editing_frames.log
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+local-typst/deploy/typst-editor.env
+
+# bun-generated lockfile (dependency management is pnpm / pnpm-lock.yaml)
+bun.lock
+

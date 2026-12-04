@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reset password – Typst</title>
+<link rel="stylesheet" href="/assets/typst-app.css">
+<script>
+  try {
+    const s = JSON.parse(localStorage.getItem('global-settings') || 'null');
+    document.documentElement.setAttribute('data-theme', s?.theme || 'light');
+  } catch { document.documentElement.setAttribute('data-theme', 'light'); }
+</script>
+</head>
+<body class="signin">
+<div id="app">
+  <!--RAIL-->
+
+  <div id="sheet">
+    <div id="top-bar">
+      <a href="/signin" class="back">
+        <img src="/assets/icons/16-chevron-left.svg" alt="" width="16" height="16">
+        Back to sign in
+      </a>
+    </div>
+
+    <div id="target">
+      <h1>Choose a new password</h1>
+      <p>Your reset link can only be used once.</p>
+
+      <div id="msg" class="status error" hidden></div>
+
+      <form id="form">
+        <div class="field">
+          <input type="password" id="password" required minlength="8" autocomplete="new-password">
+          <label for="password">New password</label>
+        </div>
+        <div class="field">
+          <input type="password" id="confirm" required minlength="8" autocomplete="new-password">
+          <label for="confirm">Confirm password</label>
+        </div>
+        <div class="submit-row">
+          <a href="/signin">Back to sign in</a>
+          <button type="submit" class="primary">Set password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const token = new URLSearchParams(location.search).get('token') || '';
+const msg = document.getElementById('msg');
+const $ = (id) => document.getElementById(id);
+
+function show(text, kind = 'error') {
+  msg.textContent = text;
+  msg.className = 'status ' + kind;
+  msg.hidden = false;
+}
+
+// floating labels, same as the sign-in page
+function syncField(field) {
+  const input = field.querySelector('input');
+  if (input) field.classList.toggle('has-text', input.value.length > 0);
+}
+document.querySelectorAll('.field').forEach((field) => {
+  const input = field.querySelector('input');
+  if (!input) return;
+  ['keydown', 'blur', 'change', 'input'].forEach((ev) => input.addEventListener(ev, () => syncField(field)));
+  syncField(field);
+});
+
+if (!token) show('This reset link is missing its token.');
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const password = $('password').value;
+  if (password !== $('confirm').value) return show('The passwords do not match.');
+  const res = await fetch('/api/password/reset', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, password }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) return show(json?.error?.message || 'Could not reset the password.');
+  show('Password updated. Redirecting to sign in…', 'success');
+  setTimeout(() => { location.href = '/signin?password_reset=1'; }, 900);
+});
+</script>
+</body>
+</html>
